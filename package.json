@@ -1,0 +1,35 @@
+{
+  "name": "plataforma-lucy-tejada",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Plataforma de gestión académica y administrativa del Centro Cultural Lucy Tejada",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "concurrently -n api,web -c blue,green \"npm run dev -w @lucy/api\" \"npm run dev -w @lucy/web\"",
+    "dev:api": "npm run dev -w @lucy/api",
+    "dev:web": "npm run dev -w @lucy/web",
+    "dev:worker": "npm run dev -w @lucy/worker",
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "test:domain": "npm run test -w @lucy/domain",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "format": "prettier --write .",
+    "db:generate": "prisma generate --schema apps/api/prisma/schema.prisma",
+    "db:migrate": "prisma migrate dev --schema apps/api/prisma/schema.prisma",
+    "db:migrate:deploy": "prisma migrate deploy --schema apps/api/prisma/schema.prisma",
+    "db:seed": "npm run db:seed -w @lucy/api",
+    "db:reset": "prisma migrate reset --schema apps/api/prisma/schema.prisma"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "prettier": "^3.5.3",
+    "typescript": "^5.7.3"
+  }
+}

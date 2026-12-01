@@ -1,0 +1,776 @@
+// ---------------------------------------------------------------------------
+// Plataforma de Gestión del Centro Cultural Lucy Tejada
+// Esquema Prisma — MVP Release 1.0
+//
+// Convenciones:
+// - Modelos en PascalCase, tablas en snake_case con @@map.
+// - Columnas en camelCase (Prisma por defecto) para mantener el esquema legible.
+// - Los invariantes que Prisma no puede expresar (índice único parcial, checks,
+//   FKs compuestas) viven en prisma/sql/001-enrollment-invariants.sql.
+// ---------------------------------------------------------------------------
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum DocumentType {
+  CC
+  TI
+  CE
+  PA
+  RC
+}
+
+enum Gender {
+  FEMALE
+  MALE
+  NON_BINARY
+  PREFER_NOT_TO_SAY
+  OTHER
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  LOCKED
+}
+
+enum RoleCode {
+  STUDENT
+  GUARDIAN
+  EDUCATOR
+  ADMIN
+}
+
+enum GuardianRelationship {
+  MOTHER
+  FATHER
+  LEGAL_REPRESENTATIVE
+  GRANDPARENT
+  SIBLING
+  OTHER
+}
+
+enum GuardianLinkStatus {
+  ACTIVE
+  REVOKED
+}
+
+enum PeriodStatus {
+  DRAFT
+  ENROLLMENT_OPEN
+  ENROLLMENT_CLOSED
+  ACTIVE
+  FINISHED
+  ARCHIVED
+}
+
+enum GroupStatus {
+  DRAFT
+  OPEN
+  FULL
+  CLOSED
+  CANCELLED
+}
+
+enum EnrollmentStatus {
+  PREINSCRITO
+  MATRICULADO
+  RETIRADO
+  CANCELADO
+}
+
+enum ClassSessionStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  JUSTIFIED
+  LATE
+}
+
+enum EvaluationStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum ConsentType {
+  PRIVACY_NOTICE
+  TERMS_OF_USE
+  GUARDIAN_AUTHORIZATION
+  DATA_PROCESSING
+}
+
+enum AuditResult {
+  SUCCESS
+  FAILURE
+  DENIED
+}
+
+enum OutboxStatus {
+  PENDING
+  PROCESSING
+  SENT
+  FAILED
+  DEAD
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+enum DataRequestType {
+  ACCESS
+  RECTIFICATION
+  SUPPRESSION
+  REVOCATION
+}
+
+enum DataRequestStatus {
+  RECEIVED
+  IN_REVIEW
+  RESOLVED
+  REJECTED
+}
+
+// ---------------------------------------------------------------------------
+// Identity and people
+// ---------------------------------------------------------------------------
+
+model Person {
+  id             String       @id @default(uuid()) @db.Uuid
+  documentType   DocumentType
+  documentNumber String       @unique
+  firstName      String
+  middleName     String?
+  lastName       String
+  secondLastName String?
+  birthDate      DateTime     @db.Date
+  gender         Gender
+  email          String
+  phone          String
+  address        String
+  neighborhood   String
+  city           String       @default("Pereira")
+  department     String       @default("Risaralda")
+  country        String       @default("Colombia")
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  user      User?
+  student   Student?
+  guardian  Guardian?
+  educator  Educator?
+  consents  Consent[]
+
+  @@index([documentNumber])
+  @@index([email])
+  @@map("persons")
+}
+
+model User {
+  id                   String    @id @default(uuid()) @db.Uuid
+  personId             String    @unique @db.Uuid
+  email                String    @unique
+  passwordHash         String
+  passwordAlgorithm    String    @default("argon2id")
+  mustChangePassword   Boolean   @default(true)
+  passwordChangedAt    DateTime?
+  status               UserStatus @default(ACTIVE)
+  failedLoginAttempts  Int       @default(0)
+  lockedUntil          DateTime?
+  mfaEnabled           Boolean   @default(false)
+  mfaSecretEncrypted   String?
+  lastLoginAt          DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  person              Person               @relation(fields: [personId], references: [id])
+  roles               UserRole[]
+  sessions            AuthSession[]
+  passwordResetTokens PasswordResetToken[]
+  mfaRecoveryCodes    MfaRecoveryCode[]
+  consents            Consent[]
+
+  @@index([status])
+  @@map("users")
+}
+
+model Role {
+  id          String   @id @default(uuid()) @db.Uuid
+  code        RoleCode @unique
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+
+  userRoles   UserRole[]
+  permissions RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String   @id @default(uuid()) @db.Uuid
+  code        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+
+  roles RolePermission[]
+
+  @@map("permissions")
+}
+
+model UserRole {
+  userId String @db.Uuid
+  roleId String @db.Uuid
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@map("user_roles")
+}
+
+model RolePermission {
+  roleId       String @db.Uuid
+  permissionId String @db.Uuid
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model Student {
+  id        String     @id @default(uuid()) @db.Uuid
+  personId  String     @unique @db.Uuid
+  status    UserStatus @default(ACTIVE)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  person      Person           @relation(fields: [personId], references: [id])
+  enrollments Enrollment[]
+  guardians   StudentGuardian[]
+
+  @@map("students")
+}
+
+model Guardian {
+  id        String     @id @default(uuid()) @db.Uuid
+  personId  String     @unique @db.Uuid
+  status    UserStatus @default(ACTIVE)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  person   Person            @relation(fields: [personId], references: [id])
+  students StudentGuardian[]
+
+  @@map("guardians")
+}
+
+model StudentGuardian {
+  id                     String             @id @default(uuid()) @db.Uuid
+  studentId              String             @db.Uuid
+  guardianId             String             @db.Uuid
+  relationship           GuardianRelationship
+  isPrimary              Boolean            @default(false)
+  authorizationConsentId String?            @db.Uuid
+  status                 GuardianLinkStatus @default(ACTIVE)
+  validFrom              DateTime           @default(now())
+  validTo                DateTime?
+
+  student              Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  guardian             Guardian @relation(fields: [guardianId], references: [id], onDelete: Cascade)
+  authorizationConsent Consent? @relation("GuardianAuthorization", fields: [authorizationConsentId], references: [id])
+
+  @@unique([studentId, guardianId])
+  @@index([guardianId, status])
+  @@map("student_guardians")
+}
+
+model Educator {
+  id           String     @id @default(uuid()) @db.Uuid
+  personId     String     @unique @db.Uuid
+  employeeCode String?    @unique
+  status       UserStatus @default(ACTIVE)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  person      Person       @relation(fields: [personId], references: [id])
+  groups      Group[]
+  evaluations Evaluation[]
+
+  @@map("educators")
+}
+
+// ---------------------------------------------------------------------------
+// Academic structure
+// ---------------------------------------------------------------------------
+
+model Program {
+  id          String   @id @default(uuid()) @db.Uuid
+  code        String   @unique
+  name        String
+  description String?
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  groups      Group[]
+  indicators  EvaluationIndicator[]
+  enrollments Enrollment[]
+
+  @@map("programs")
+}
+
+model Period {
+  id                 String       @id @default(uuid()) @db.Uuid
+  name               String       @unique
+  startDate          DateTime     @db.Date
+  endDate            DateTime     @db.Date
+  enrollmentStartAt  DateTime
+  enrollmentEndAt    DateTime
+  status             PeriodStatus @default(DRAFT)
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  groups      Group[]
+  enrollments Enrollment[]
+  evaluations Evaluation[]
+
+  @@index([status])
+  @@map("periods")
+}
+
+model Group {
+  id            String      @id @default(uuid()) @db.Uuid
+  programId     String      @db.Uuid
+  periodId      String      @db.Uuid
+  code          String
+  name          String?
+  educatorId    String?     @db.Uuid
+  classroom     String?
+  maxCapacity   Int
+  occupiedCount Int         @default(0)
+  status        GroupStatus @default(DRAFT)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  program           Program            @relation(fields: [programId], references: [id])
+  period            Period             @relation(fields: [periodId], references: [id])
+  educator          Educator?          @relation(fields: [educatorId], references: [id])
+  schedules         GroupSchedule[]
+  enrollments       Enrollment[]
+  sessions          ClassSession[]
+  attendanceRecords AttendanceRecord[]
+
+  @@unique([programId, periodId, code])
+  @@index([programId, periodId, status])
+  @@index([educatorId])
+  @@map("groups")
+}
+
+model GroupSchedule {
+  id        String   @id @default(uuid()) @db.Uuid
+  groupId   String   @db.Uuid
+  dayOfWeek Int
+  startTime DateTime @db.Time
+  endTime   DateTime @db.Time
+  room      String?
+
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, dayOfWeek, startTime])
+  @@map("group_schedules")
+}
+
+model Enrollment {
+  id               String           @id @default(uuid()) @db.Uuid
+  studentId        String           @db.Uuid
+  programId        String           @db.Uuid
+  periodId         String           @db.Uuid
+  groupId          String           @db.Uuid
+  status           EnrollmentStatus @default(PREINSCRITO)
+  enrolledAt       DateTime         @default(now())
+  confirmedAt      DateTime?
+  withdrawnAt      DateTime?
+  withdrawalReason String?
+  idempotencyKey   String?          @unique
+  createdByUserId  String?          @db.Uuid
+  updatedByUserId  String?          @db.Uuid
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  student            Student            @relation(fields: [studentId], references: [id])
+  program            Program            @relation(fields: [programId], references: [id])
+  period             Period             @relation(fields: [periodId], references: [id])
+  group              Group              @relation(fields: [groupId], references: [id])
+  attendanceRecords  AttendanceRecord[]
+  evaluations        Evaluation[]
+
+  @@index([studentId, programId, periodId, status])
+  @@index([groupId, status])
+  @@index([periodId, status])
+  @@map("enrollments")
+}
+
+// ---------------------------------------------------------------------------
+// Attendance
+// ---------------------------------------------------------------------------
+
+model ClassSession {
+  id              String             @id @default(uuid()) @db.Uuid
+  groupId         String             @db.Uuid
+  date            DateTime           @db.Date
+  startTime       DateTime           @db.Time
+  endTime         DateTime           @db.Time
+  status          ClassSessionStatus @default(SCHEDULED)
+  topic           String?
+  createdByUserId String?            @db.Uuid
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  group             Group              @relation(fields: [groupId], references: [id])
+  attendanceRecords AttendanceRecord[]
+
+  @@unique([groupId, date, startTime])
+  @@index([groupId, date])
+  @@map("class_sessions")
+}
+
+model AttendanceRecord {
+  id              String           @id @default(uuid()) @db.Uuid
+  sessionId       String           @db.Uuid
+  enrollmentId    String           @db.Uuid
+  groupId         String           @db.Uuid
+  status          AttendanceStatus
+  note            String?
+  recordedByUserId String          @db.Uuid
+  recordedAt      DateTime         @default(now())
+  updatedByUserId String?          @db.Uuid
+  updatedAt       DateTime         @updatedAt
+  version         Int              @default(1)
+
+  session    ClassSession       @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  enrollment Enrollment         @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  group      Group              @relation(fields: [groupId], references: [id])
+  history    AttendanceHistory[]
+
+  @@unique([sessionId, enrollmentId])
+  @@index([enrollmentId])
+  @@index([groupId, status])
+  @@map("attendance_records")
+}
+
+model AttendanceHistory {
+  id                 String           @id @default(uuid()) @db.Uuid
+  attendanceRecordId String           @db.Uuid
+  previousStatus     AttendanceStatus
+  newStatus          AttendanceStatus
+  previousNote       String?
+  newNote            String?
+  reason             String?
+  changedByUserId    String           @db.Uuid
+  changedAt          DateTime         @default(now())
+
+  attendanceRecord AttendanceRecord @relation(fields: [attendanceRecordId], references: [id], onDelete: Cascade)
+
+  @@index([attendanceRecordId, changedAt])
+  @@map("attendance_history")
+}
+
+// ---------------------------------------------------------------------------
+// Qualitative evaluation
+// ---------------------------------------------------------------------------
+
+model EvaluationScale {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String
+  description String?
+  version     Int      @default(1)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  levels     EvaluationScaleLevel[]
+  indicators EvaluationIndicator[]
+
+  @@unique([name, version])
+  @@map("evaluation_scales")
+}
+
+model EvaluationScaleLevel {
+  id           String   @id @default(uuid()) @db.Uuid
+  scaleId      String   @db.Uuid
+  code         String
+  label        String
+  order        Int
+  numericValue Decimal? @db.Decimal(5, 2)
+  description  String?
+  active       Boolean  @default(true)
+
+  scale       EvaluationScale @relation(fields: [scaleId], references: [id], onDelete: Cascade)
+  evaluations Evaluation[]
+
+  @@unique([scaleId, code])
+  @@unique([scaleId, order])
+  @@map("evaluation_scale_levels")
+}
+
+model EvaluationIndicator {
+  id          String   @id @default(uuid()) @db.Uuid
+  programId   String   @db.Uuid
+  scaleId     String   @db.Uuid
+  code        String
+  name        String
+  description String?
+  version     Int      @default(1)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  program     Program         @relation(fields: [programId], references: [id])
+  scale       EvaluationScale @relation(fields: [scaleId], references: [id])
+  evaluations Evaluation[]
+
+  @@unique([programId, code, version])
+  @@index([programId, active])
+  @@map("evaluation_indicators")
+}
+
+model Evaluation {
+  id              String           @id @default(uuid()) @db.Uuid
+  enrollmentId    String           @db.Uuid
+  indicatorId     String           @db.Uuid
+  periodId        String           @db.Uuid
+  educatorId      String           @db.Uuid
+  scaleLevelId    String           @db.Uuid
+  comment         String?
+  evaluatedAt     DateTime         @default(now())
+  catalogVersion  Int              @default(1)
+  status          EvaluationStatus @default(DRAFT)
+  createdByUserId String           @db.Uuid
+  updatedByUserId String?          @db.Uuid
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  enrollment Enrollment            @relation(fields: [enrollmentId], references: [id])
+  indicator  EvaluationIndicator   @relation(fields: [indicatorId], references: [id])
+  period     Period                @relation(fields: [periodId], references: [id])
+  educator   Educator              @relation(fields: [educatorId], references: [id])
+  scaleLevel EvaluationScaleLevel  @relation(fields: [scaleLevelId], references: [id])
+  history    EvaluationHistory[]
+
+  @@unique([enrollmentId, indicatorId, periodId])
+  @@index([periodId, status])
+  @@index([educatorId, status])
+  @@map("evaluations")
+}
+
+model EvaluationHistory {
+  id                  String   @id @default(uuid()) @db.Uuid
+  evaluationId        String   @db.Uuid
+  previousScaleLevelId String? @db.Uuid
+  newScaleLevelId     String?  @db.Uuid
+  previousComment     String?
+  newComment          String?
+  reason              String?
+  changedByUserId     String   @db.Uuid
+  changedAt           DateTime @default(now())
+
+  evaluation Evaluation @relation(fields: [evaluationId], references: [id], onDelete: Cascade)
+
+  @@index([evaluationId, changedAt])
+  @@map("evaluation_history")
+}
+
+// ---------------------------------------------------------------------------
+// Legal, audit and messaging
+// ---------------------------------------------------------------------------
+
+model Consent {
+  id         String      @id @default(uuid()) @db.Uuid
+  personId   String      @db.Uuid
+  userId     String?     @db.Uuid
+  type       ConsentType
+  version    String
+  acceptedAt DateTime    @default(now())
+  ipAddress  String?
+  userAgent  String?
+  evidence   Json?
+  createdAt  DateTime    @default(now())
+
+  person        Person            @relation(fields: [personId], references: [id])
+  user          User?             @relation(fields: [userId], references: [id])
+  guardianLinks StudentGuardian[] @relation("GuardianAuthorization")
+
+  @@index([personId, type, version])
+  @@map("consents")
+}
+
+model AuditEvent {
+  id          String      @id @default(uuid()) @db.Uuid
+  eventType   String
+  actorUserId String?     @db.Uuid
+  actorRole   String?
+  action      String
+  entityType  String?
+  entityId    String?     @db.Uuid
+  result      AuditResult @default(SUCCESS)
+  before      Json?
+  after       Json?
+  metadata    Json?
+  ipAddress   String?
+  userAgent   String?
+  createdAt   DateTime    @default(now())
+
+  @@index([createdAt])
+  @@index([actorUserId, createdAt])
+  @@index([entityType, entityId])
+  @@map("audit_events")
+}
+
+model OutboxEvent {
+  id              String       @id @default(uuid()) @db.Uuid
+  eventType       String
+  aggregateType   String
+  aggregateId     String       @db.Uuid
+  payload         Json?
+  secretCiphertext String?
+  secretIv        String?
+  secretTag       String?
+  status          OutboxStatus @default(PENDING)
+  attempts        Int          @default(0)
+  maxAttempts     Int          @default(5)
+  nextAttemptAt   DateTime     @default(now())
+  lastError       String?
+  createdAt       DateTime     @default(now())
+  processedAt     DateTime?
+
+  notifications NotificationLog[]
+
+  @@index([status, nextAttemptAt])
+  @@map("outbox_events")
+}
+
+model NotificationLog {
+  id                String             @id @default(uuid()) @db.Uuid
+  outboxEventId     String             @db.Uuid
+  recipientEmail    String
+  templateCode      String
+  status            NotificationStatus @default(PENDING)
+  providerMessageId String?
+  error             String?
+  sentAt            DateTime?
+  createdAt         DateTime           @default(now())
+
+  outboxEvent OutboxEvent @relation(fields: [outboxEventId], references: [id], onDelete: Cascade)
+
+  @@index([outboxEventId])
+  @@map("notification_logs")
+}
+
+model DataSubjectRequest {
+  id                 String            @id @default(uuid()) @db.Uuid
+  requesterPersonId  String?           @db.Uuid
+  requesterUserId    String?           @db.Uuid
+  type               DataRequestType
+  description        String
+  status             DataRequestStatus @default(RECEIVED)
+  receivedAt         DateTime          @default(now())
+  dueAt              DateTime?
+  resolvedAt         DateTime?
+  resolution         String?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  @@index([status, dueAt])
+  @@map("data_subject_requests")
+}
+
+// ---------------------------------------------------------------------------
+// Session, tokens and idempotency
+// ---------------------------------------------------------------------------
+
+model AuthSession {
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String    @db.Uuid
+  refreshTokenHash String    @unique
+  lastActivityAt   DateTime  @default(now())
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  ipAddress        String?
+  userAgent        String?
+  createdAt        DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@map("auth_sessions")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_reset_tokens")
+}
+
+model MfaRecoveryCode {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  codeHash  String
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("mfa_recovery_codes")
+}
+
+model IdempotencyKey {
+  id             String   @id @default(uuid()) @db.Uuid
+  key            String
+  userId         String?  @db.Uuid
+  endpoint       String
+  requestHash    String
+  responseStatus Int?
+  responseBody   Json?
+  createdAt      DateTime @default(now())
+  expiresAt      DateTime
+
+  @@unique([key, endpoint])
+  @@index([expiresAt])
+  @@map("idempotency_keys")
+}
+
+model Setting {
+  key         String   @id
+  value       Json
+  description String?
+  updatedAt   DateTime @updatedAt
+
+  @@map("settings")
+}

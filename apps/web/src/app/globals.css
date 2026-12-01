@@ -1,0 +1,57 @@
+@import 'tailwindcss';
+
+:root {
+  --lucy-ink: #1f2937;
+  --lucy-paper: #fbf8f2;
+  --lucy-accent: #b45309;
+  --lucy-accent-soft: #fef3c7;
+  --lucy-green: #166534;
+}
+
+@theme inline {
+  --color-lucy-ink: var(--lucy-ink);
+  --color-lucy-paper: var(--lucy-paper);
+  --color-lucy-accent: var(--lucy-accent);
+  --color-lucy-accent-soft: var(--lucy-accent-soft);
+  --color-lucy-green: var(--lucy-green);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--lucy-paper);
+  color: var(--lucy-ink);
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+}
+
+a {
+  text-underline-offset: 4px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--lucy-accent);
+  outline-offset: 3px;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 50;
+  padding: 0.75rem 1rem;
+  background: var(--lucy-ink);
+  color: white;
+}
+
+.skip-link:focus {
+  left: 1rem;
+  top: 1rem;
+}

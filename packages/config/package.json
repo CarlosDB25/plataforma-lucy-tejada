@@ -1,0 +1,10 @@
+{
+  "name": "@lucy/config",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./tsconfig": "./tsconfig.base.json"
+  },
+  "files": ["tsconfig.base.json"]
+}

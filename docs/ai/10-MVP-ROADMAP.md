@@ -1,0 +1,87 @@
+# 10 — Roadmap del MVP
+
+## Fases
+
+### MVP-00 — Fundaciones ✅
+
+- Monorepo, TypeScript, Prettier, EditorConfig.
+- Documentación para agentes y ADRs.
+- Dominio de matrícula, asistencia y evaluación con tests.
+- Contratos Zod.
+- Esquema Prisma, semilla, invariantes SQL.
+- Esqueleto API (salud, auditoría) y web (público, login).
+- Docker Compose, CI, `.env.example`.
+
+### MVP-01 — Identidad, auth, RBAC, auditoría ✅
+
+- Login, logout, refresh rotation (verificado e2e).
+- MFA TOTP y generación de códigos de recuperación (aceptarlos en el login queda pendiente).
+- Bloqueo por intentos, cambio obligatorio, recuperación.
+- Guards de rol/permiso/titularidad.
+- Auditoría de login y accesos.
+- Pantallas: login completo, cambio de contraseña, MFA.
+
+### MVP-02 — Catálogo e inscripción/matrícula 🚧 (siguiente)
+
+- `GET /public/programs`, `GET /public/programs/:id/groups`.
+- `POST /public/enrollments` transaccional + idempotencia + outbox.
+- Creación de persona, estudiante, acudiente y vínculo.
+- Consentimientos versionados.
+- Confirmación automática configurable.
+- Pantalla de inscripción conectada y confirmación.
+
+### MVP-03 — Grupos, docentes y consulta académica ⛔
+
+- CRUD de programas, periodos, grupos y horarios (admin).
+- Asignación de educador.
+- `GET /me/academic-summary` para estudiante/acudiente.
+- Pantalla "Mi cuenta".
+
+### MVP-04 — Asistencia ⛔
+
+- CRUD de sesiones de clase.
+- Registro por lote, edición con ventana y motivo.
+- Historial.
+- Pantalla de lista del docente.
+
+### MVP-05 — Evaluación cualitativa ⛔
+
+- Escalas, niveles e indicadores.
+- Crear/editar/publicar evaluaciones.
+- Historial y autoría.
+- Pantalla de evaluación del docente y vista del estudiante.
+
+### MVP-06 — Comunicaciones y outbox ⛔
+
+- Worker con `SKIP LOCKED`, reintentos y backoff.
+- Plantillas de correo.
+- Envío de credenciales y confirmaciones.
+- Panel de reintentos (admin).
+
+### MVP-07 — Administración y reportes básicos ⛔
+
+- Gestión de usuarios y roles.
+- Auditoría consultable.
+- Solicitudes de datos.
+- Reportes operativos simples (cupos, asistencia).
+
+### MVP-08 — Endurecimiento y despliegue ⛔
+
+- Pruebas de concurrencia e idempotencia.
+- e2e de flujos críticos.
+- Backups y restauración.
+- Monitoreo, alertas, runbooks.
+- Revisión legal y de accesibilidad.
+- Despliegue a producción.
+
+## Dependencias entre fases
+
+```
+MVP-00 → MVP-01 → MVP-02 → MVP-03 → MVP-04 → MVP-05
+                       └──────────────► MVP-06
+                                      MVP-07 → MVP-08
+```
+
+## Criterio de salida del MVP
+
+Ver `11-ACCEPTANCE.md`.
