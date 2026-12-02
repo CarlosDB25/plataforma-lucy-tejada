@@ -40,9 +40,22 @@ export default function MfaPage() {
         }),
       });
       sessionStorage.removeItem('lucy_mfa_challenge');
-      router.push(
-        response.status === 'PASSWORD_CHANGE_REQUIRED' ? '/cambiar-password' : '/mi-cuenta',
-      );
+      if (response.status === 'PASSWORD_CHANGE_REQUIRED') {
+        router.push('/cambiar-password');
+        return;
+      }
+      try {
+        const me = await apiFetch<{ roles: string[] }>('/api/v1/auth/me');
+        router.push(
+          me.roles.includes('ADMIN')
+            ? '/admin'
+            : me.roles.includes('EDUCATOR')
+              ? '/docente'
+              : '/mi-cuenta',
+        );
+      } catch {
+        router.push('/mi-cuenta');
+      }
     } catch (error) {
       setMessage(
         error instanceof ApiError ? error.message : 'No fue posible verificar el código.',
@@ -62,7 +75,7 @@ export default function MfaPage() {
         <p className="mt-2 text-sm text-stone-600">
           Abre tu aplicación de autenticación e ingresa el código de 6 dígitos.
         </p>
-        <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
+        <form className="mt-6 space-y-4" method="post" onSubmit={handleSubmit}>
           <label className="block text-sm font-semibold">
             Código de verificación
             <input

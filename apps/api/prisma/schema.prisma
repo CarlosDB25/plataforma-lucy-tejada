@@ -688,6 +688,8 @@ model DataSubjectRequest {
   id                 String            @id @default(uuid()) @db.Uuid
   requesterPersonId  String?           @db.Uuid
   requesterUserId    String?           @db.Uuid
+  requesterEmail     String?
+  requesterDocumentNumber String?
   type               DataRequestType
   description        String
   status             DataRequestStatus @default(RECEIVED)

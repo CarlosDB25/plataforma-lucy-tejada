@@ -1,6 +1,6 @@
 import { PrismaClient } from '@prisma/client';
-import { OutboxWorker } from './outbox.worker.js';
-import { createMailer } from './mailer.js';
+import { OutboxWorker } from './outbox.worker.ts';
+import { createMailer } from './mailer.ts';
 
 const prisma = new PrismaClient();
 const mailer = createMailer();

@@ -46,7 +46,10 @@ export default function LoginPage() {
         return;
       }
 
-      router.push('/mi-cuenta');
+      const roles = response.user?.roles ?? [];
+      router.push(
+        roles.includes('ADMIN') ? '/admin' : roles.includes('EDUCATOR') ? '/docente' : '/mi-cuenta',
+      );
     } catch (error) {
       setMessage(
         error instanceof ApiError
@@ -69,7 +72,7 @@ export default function LoginPage() {
           Usa el correo y la contraseña enviados por el centro. En el primer ingreso deberás cambiar
           la clave temporal.
         </p>
-        <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
+        <form className="mt-6 space-y-4" method="post" onSubmit={handleSubmit}>
           <label className="block text-sm font-semibold">
             Correo electrónico
             <input

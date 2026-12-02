@@ -186,7 +186,7 @@ export class AuthService {
           userAgent: meta.userAgent,
         });
         return {
-          status: 'AUTHENTICATED',
+          status: user.mustChangePassword ? 'PASSWORD_CHANGE_REQUIRED' : 'AUTHENTICATED',
           tokens,
           user: this.publicUser(user, roles),
         };

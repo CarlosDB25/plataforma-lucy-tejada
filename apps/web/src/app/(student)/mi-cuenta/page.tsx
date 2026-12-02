@@ -13,6 +13,33 @@ interface Me {
   permissions: string[];
   mfaEnabled: boolean;
   mustChangePassword: boolean;
+  consents?: ConsentStatus;
+}
+
+interface ConsentStatus {
+  privacyNoticeVersion: string;
+  termsVersion: string;
+  privacyNoticeAccepted: boolean;
+  termsAccepted: boolean;
+}
+
+interface AcademicSummary {
+  student: { id: string; fullName: string; documentNumber: string };
+  enrollments: Array<{
+    id: string;
+    programName: string;
+    groupCode: string;
+    educatorName: string | null;
+    classroom: string | null;
+    schedule: Array<{ dayOfWeek: number; startTime: string; endTime: string }>;
+    attendanceRate: number | null;
+    evaluations: Array<{
+      indicatorName: string;
+      levelLabel: string;
+      comment: string | null;
+      evaluatedAt: string;
+    }>;
+  }>;
 }
 
 const ROLE_LABEL: Record<string, string> = {
@@ -30,6 +57,10 @@ export default function MyAccountPage() {
   const [mfaSetup, setMfaSetup] = useState<{ secret: string; otpauthUrl: string } | null>(null);
   const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
   const [mfaMessage, setMfaMessage] = useState<string | null>(null);
+  const [academic, setAcademic] = useState<AcademicSummary[]>([]);
+  const [academicError, setAcademicError] = useState<string | null>(null);
+  const [academicLoading, setAcademicLoading] = useState(true);
+  const [consentMessage, setConsentMessage] = useState<string | null>(null);
 
   useEffect(() => {
     apiFetch<Me>('/api/v1/auth/me')
@@ -42,6 +73,16 @@ export default function MyAccountPage() {
         setError(err instanceof ApiError ? err.message : 'No fue posible cargar tu cuenta.');
       })
       .finally(() => setLoading(false));
+
+    apiFetch<{ students: AcademicSummary[] }>('/api/v1/academic/me')
+      .then((data) => setAcademic(data.students))
+      .catch((err) => {
+        if (err instanceof ApiError && err.status === 401) return;
+        setAcademicError(
+          err instanceof ApiError ? err.message : 'No fue posible cargar la información académica.',
+        );
+      })
+      .finally(() => setAcademicLoading(false));
   }, [router]);
 
   async function logout() {
@@ -62,6 +103,22 @@ export default function MyAccountPage() {
       setMfaSetup(setup);
     } catch (err) {
       setMfaMessage(err instanceof ApiError ? err.message : 'No fue posible iniciar MFA.');
+    }
+  }
+
+  async function acceptConsents() {
+    setConsentMessage(null);
+    try {
+      const result = await apiFetch<{ consents: ConsentStatus }>('/api/v1/legal/consents/accept', {
+        method: 'POST',
+        body: JSON.stringify({ types: ['PRIVACY_NOTICE', 'TERMS_OF_USE'] }),
+      });
+      setMe((current) => (current ? { ...current, consents: result.consents } : current));
+      setConsentMessage('Consentimientos registrados.');
+    } catch (err) {
+      setConsentMessage(
+        err instanceof ApiError ? err.message : 'No fue posible registrar los consentimientos.',
+      );
     }
   }
 
@@ -202,15 +259,132 @@ export default function MyAccountPage() {
       </section>
 
       <section className="mt-4 rounded-xl border border-stone-200 bg-white p-6">
-        <h2 className="text-lg font-bold">Próximos pasos</h2>
-        <p className="mt-2 text-sm text-stone-600">
-          La consulta de matrícula, asistencia y evaluación se habilita en las siguientes fases
-          (MVP-02 a MVP-05). Por ahora esta cuenta confirma que la autenticación y el control de
-          acceso funcionan.
-        </p>
-        <Link className="mt-4 inline-block text-sm font-semibold text-amber-800 underline" href="/">
-          Volver al inicio
-        </Link>
+        <h2 className="text-lg font-bold">Consentimientos</h2>
+        {me.consents ? (
+          <div className="mt-3 space-y-1 text-sm text-stone-700">
+            <p>
+              Aviso de privacidad {me.consents.privacyNoticeVersion}:{' '}
+              <strong>{me.consents.privacyNoticeAccepted ? 'aceptado' : 'pendiente'}</strong>
+            </p>
+            <p>
+              Términos de uso {me.consents.termsVersion}:{' '}
+              <strong>{me.consents.termsAccepted ? 'aceptado' : 'pendiente'}</strong>
+            </p>
+            {(!me.consents.privacyNoticeAccepted || !me.consents.termsAccepted) && (
+              <button
+                type="button"
+                onClick={acceptConsents}
+                className="mt-3 rounded-lg bg-lucy-accent px-4 py-2 text-sm font-semibold text-white hover:bg-amber-800"
+              >
+                Aceptar aviso y términos vigentes
+              </button>
+            )}
+            {consentMessage && (
+              <p role="status" className="mt-2 text-sm text-stone-700">
+                {consentMessage}
+              </p>
+            )}
+          </div>
+        ) : (
+          <p className="mt-2 text-sm text-stone-600">No fue posible cargar el estado legal.</p>
+        )}
+      </section>
+
+      <section className="mt-4 rounded-xl border border-stone-200 bg-white p-6">
+        <h2 className="text-lg font-bold">Información académica</h2>
+        {academicLoading ? (
+          <p className="mt-2 text-sm text-stone-600">Cargando matrículas, asistencia y evaluación…</p>
+        ) : academicError ? (
+          <p role="status" className="mt-2 rounded-lg bg-red-50 p-3 text-sm text-red-800">
+            {academicError}
+          </p>
+        ) : academic.length === 0 ? (
+          <p className="mt-2 text-sm text-stone-600">
+            No hay matrículas activas asociadas a esta cuenta. Si eres educador o administrador,
+            usa tu panel correspondiente.
+          </p>
+        ) : (
+          <div className="mt-4 space-y-6">
+            {academic.map((summary) => (
+              <article key={summary.student.id} className="rounded-lg border border-stone-200 p-4">
+                <h3 className="font-bold">
+                  {summary.student.fullName}{' '}
+                  <span className="text-sm font-normal text-stone-500">
+                    · {summary.student.documentNumber}
+                  </span>
+                </h3>
+                {summary.enrollments.length === 0 ? (
+                  <p className="mt-2 text-sm text-stone-600">Sin matrículas activas.</p>
+                ) : (
+                  <ul className="mt-3 space-y-4">
+                    {summary.enrollments.map((enrollment) => (
+                      <li key={enrollment.id} className="rounded-lg bg-stone-50 p-3 text-sm">
+                        <p className="font-semibold">
+                          {enrollment.programName} · Grupo {enrollment.groupCode}
+                        </p>
+                        <p className="text-stone-600">
+                          Educador: {enrollment.educatorName ?? 'Por asignar'} · Salón:{' '}
+                          {enrollment.classroom ?? 'Por asignar'}
+                        </p>
+                        <p className="text-stone-600">
+                          Asistencia:{' '}
+                          {enrollment.attendanceRate === null
+                            ? 'Sin registros'
+                            : `${enrollment.attendanceRate}%`}
+                        </p>
+                        <p className="text-stone-600">
+                          Horario:{' '}
+                          {enrollment.schedule.length === 0
+                            ? 'Por asignar'
+                            : enrollment.schedule
+                                .map(
+                                  (item) =>
+                                    `${['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'][item.dayOfWeek - 1]} ${item.startTime}–${item.endTime}`,
+                                )
+                                .join(', ')}
+                        </p>
+                        <div className="mt-2">
+                          <p className="font-semibold">Evaluación cualitativa</p>
+                          {enrollment.evaluations.length === 0 ? (
+                            <p className="text-stone-600">Aún no hay evaluaciones publicadas.</p>
+                          ) : (
+                            <ul className="mt-1 list-disc pl-5">
+                              {enrollment.evaluations.map((evaluation, index) => (
+                                <li key={`${evaluation.indicatorName}-${index}`}>
+                                  {evaluation.indicatorName}: <strong>{evaluation.levelLabel}</strong>
+                                  {evaluation.comment ? ` — ${evaluation.comment}` : ''}
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="mt-4 rounded-xl border border-stone-200 bg-white p-6">
+        <h2 className="text-lg font-bold">Accesos</h2>
+        <div className="mt-3 flex flex-wrap gap-3 text-sm">
+          {me.roles.includes('ADMIN') && (
+            <Link className="font-semibold text-amber-800 underline" href="/admin">
+              Panel administrativo
+            </Link>
+          )}
+          {me.roles.includes('EDUCATOR') && (
+            <Link className="font-semibold text-amber-800 underline" href="/docente">
+              Panel docente
+            </Link>
+          )}
+          <Link className="font-semibold text-amber-800 underline" href="/">
+            Volver al inicio
+          </Link>
+        </div>
       </section>
     </main>
   );
