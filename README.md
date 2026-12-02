@@ -112,9 +112,14 @@ Fuente: `Docs/Visión y Alcances – Plataforma de Gestión del Centro Cultural 
   auditoría, reportes, notificaciones (reintento) y hábeas data.
 - **Dominio compilado**: `@lucy/domain` se compila a CommonJS (`dist/`) para que la API lo consuma
   sin mezclar módulos; `predev`, `prebuild` y `pretypecheck` lo construyen antes.
+- **Pruebas de concurrencia** (`apps/api/test/enrollment.concurrency.spec.ts`): inscripciones
+  simultáneas contra el último cupo verifican que el cupo se asigna una sola vez, que
+  `occupiedCount` nunca supera `maxCapacity` y que las transacciones perdedoras hacen rollback.
+  El CI aplica migraciones, carga el seed y ejecuta `npm run test:e2e`.
 - **Verificado en este entorno**: `npm install` completo, `npm run typecheck` limpio en los seis
-  workspaces, `npm run build` de API y web, `npm run test:domain` (57 pruebas) y
-  `npm test -w @lucy/api` (23 pruebas).
+  workspaces, `npm run build` de API y web, `npm run test:domain` (57 pruebas),
+  `npm test -w @lucy/api` (23 pruebas) y `npm run test:e2e` (2 pruebas de concurrencia contra
+  Postgres).
 
 ### 🚧 En progreso / siguiente
 

@@ -68,10 +68,11 @@
   (`GET /admin/reports/occupancy/export` y `GET /admin/reports/attendance/export`, evento
   `report.exported`).
 
-### MVP-08 — Endurecimiento y despliegue ⛔
+### MVP-08 — Endurecimiento y despliegue 🚧
 
-- Pruebas de concurrencia e idempotencia.
-- e2e de flujos críticos.
+- Pruebas de concurrencia e idempotencia: ✅ concurrencia al último cupo en
+  `apps/api/test/enrollment.concurrency.spec.ts`, con migraciones y seed en CI.
+- e2e de flujos críticos: pendiente.
 - Backups y restauración.
 - Monitoreo, alertas, runbooks.
 - Revisión legal y de accesibilidad.

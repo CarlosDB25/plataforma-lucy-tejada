@@ -1,6 +1,6 @@
 # MVP-08 — Endurecimiento y despliegue
 
-- **Estado:** ⛔ pendiente
+- **Estado:** 🚧 en progreso (concurrencia y CI con base de datos completados)
 - **Depende de:** MVP-07
 - **Bloquea a:** producción
 
@@ -19,6 +19,14 @@ Llevar el MVP a producción con calidad, seguridad y operación sostenible.
 - Revisión legal de textos y retención.
 - Despliegue PaaS + Postgres administrado.
 - Migración formal de invariantes SQL.
+
+## Avance
+
+- [x] Pruebas de concurrencia al último cupo contra Postgres
+  (`apps/api/test/enrollment.concurrency.spec.ts`).
+- [x] CI aplica migraciones, carga el seed y ejecuta `npm run test:e2e`.
+- [ ] e2e Playwright de flujos críticos.
+- [ ] Revisión de accesibilidad, backups, monitoreo y runbooks.
 
 ## Criterios de aceptación
 

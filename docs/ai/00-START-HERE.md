@@ -27,8 +27,9 @@ Bienvenido/a al repositorio de la **Plataforma de Gestión del Centro Cultural L
 - Contratos, esquema Prisma, semilla, API, worker y web: **implementados**.
 - Fases MVP-00 a MVP-07: **completas**, incluida la exportación CSV auditada de reportes (ver
   `README.md` §2 y `docs/tasks/`).
-- Verificación real: `npm run typecheck`, `npm run build`, `npm test` y
-  `node scripts/smoke-e2e.cjs` (69 comprobaciones) contra Postgres y Mailpit locales.
+- Verificación real: `npm run typecheck`, `npm run build`, `npm test`,
+  `npm run test:e2e` (concurrencia contra Postgres) y `node scripts/smoke-e2e.cjs`
+  (69 comprobaciones) contra Postgres y Mailpit locales.
 - MVP-08 (endurecimiento, e2e en CI, despliegue): **pendiente**.
 
 ## Reglas de convivencia entre agentes
