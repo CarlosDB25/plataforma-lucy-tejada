@@ -7,3 +7,5 @@ export * from './attendance/types.ts';
 export * from './attendance/rules.ts';
 export * from './evaluation/types.ts';
 export * from './evaluation/rules.ts';
+export * from './scheduling/types.ts';
+export * from './scheduling/rules.ts';

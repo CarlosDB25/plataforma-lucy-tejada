@@ -12,6 +12,7 @@ import { EnrollmentsModule } from './modules/enrollments/enrollments.module';
 import { HealthModule } from './modules/health/health.module';
 import { IdentityModule } from './modules/identity/identity.module';
 import { LegalModule } from './modules/legal/legal.module';
+import { StructureModule } from './modules/structure/structure.module';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { LegalModule } from './modules/legal/legal.module';
     AcademicModule,
     EducatorModule,
     AdminModule,
+    StructureModule,
     HealthModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: AllExceptionsFilter }],

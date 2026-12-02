@@ -347,6 +347,285 @@ const adminCookies = { ...cookies };
   );
   check('credenciales del usuario creado', Boolean(adminCredentials), adminCredentials);
 
+  // --- Estructura académica: programas, periodos, grupos y horarios ---
+  const options = await api('/admin/catalog-options');
+  check(
+    'opciones de estructura',
+    options.status === 200 &&
+      options.body.programs.length > 0 &&
+      options.body.periods.length > 0 &&
+      options.body.educators.length > 0,
+    options,
+  );
+
+  const structureProgram = await api('/admin/programs', {
+    method: 'POST',
+    body: {
+      code: `E2E${Date.now().toString().slice(-6)}`,
+      name: `Programa de verificación ${unique('prog')}`,
+      description: 'Programa creado por la verificación e2e.',
+      active: true,
+    },
+  });
+  check('creación de programa', structureProgram.status === 201, structureProgram);
+
+  const structurePeriod = await api('/admin/periods', {
+    method: 'POST',
+    body: {
+      name: `E2E-${Date.now()}`,
+      startDate: '2028-02-01',
+      endDate: '2028-06-30',
+      enrollmentStartAt: '2028-01-10T08:00:00.000Z',
+      enrollmentEndAt: '2028-01-31T23:59:00.000Z',
+    },
+  });
+  check('creación de periodo', structurePeriod.status === 201, structurePeriod);
+
+  const existingGroups = await api('/admin/groups');
+  const educatorId = options.body.educators[0].id;
+  const toMinutes = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+  const toTime = (value) =>
+    `${String(Math.floor(value / 60)).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}`;
+  const busySlots = (Array.isArray(existingGroups.body) ? existingGroups.body : [])
+    .filter(
+      (item) =>
+        item.educator?.id === educatorId &&
+        !['CLOSED', 'CANCELLED'].includes(item.status) &&
+        !['FINISHED', 'ARCHIVED'].includes(item.period?.status),
+    )
+    .flatMap((item) =>
+      item.schedules.map((slot) => ({
+        dayOfWeek: slot.dayOfWeek,
+        start: toMinutes(slot.startTime),
+        end: toMinutes(slot.endTime),
+      })),
+    );
+
+  let freeSlot = null;
+  for (let day = 1; day <= 5 && !freeSlot; day += 1) {
+    for (let start = 8 * 60; start + 120 <= 20 * 60; start += 30) {
+      const end = start + 120;
+      const taken = busySlots.some(
+        (slot) => slot.dayOfWeek === day && start < slot.end && slot.start < end,
+      );
+      if (!taken) {
+        freeSlot = { dayOfWeek: day, startTime: toTime(start), endTime: toTime(end), room: 'Salón E2E' };
+        break;
+      }
+    }
+  }
+  if (!freeSlot) {
+    throw new Error('No hay un horario libre para el educador de verificación.');
+  }
+
+  let replacementSlot = null;
+  for (let day = 1; day <= 5 && !replacementSlot; day += 1) {
+    for (let start = 8 * 60; start + 120 <= 20 * 60; start += 30) {
+      if (day === freeSlot.dayOfWeek && start === toMinutes(freeSlot.startTime)) continue;
+      const end = start + 120;
+      const taken = busySlots.some(
+        (slot) => slot.dayOfWeek === day && start < slot.end && slot.start < end,
+      );
+      if (!taken) {
+        replacementSlot = {
+          dayOfWeek: day,
+          startTime: toTime(start),
+          endTime: toTime(end),
+          room: null,
+        };
+        break;
+      }
+    }
+  }
+  if (!replacementSlot) {
+    throw new Error('No hay un horario alterno para el grupo de verificación.');
+  }
+
+  const groupPayload = {
+    programId: structureProgram.body.id,
+    periodId: structurePeriod.body.id,
+    code: 'G-01',
+    name: 'Grupo de verificación',
+    classroom: 'Salón E2E',
+    maxCapacity: 2,
+    status: 'OPEN',
+    educatorId,
+    schedules: [freeSlot],
+  };
+
+  const blockedGroup = await api('/admin/groups', { method: 'POST', body: groupPayload });
+  check(
+    'no abre grupo en periodo en borrador',
+    blockedGroup.status === 409 && blockedGroup.body?.code === 'PERIOD_NOT_OPEN',
+    blockedGroup,
+  );
+
+  const openedPeriod = await api(`/admin/periods/${structurePeriod.body.id}/status`, {
+    method: 'POST',
+    body: { status: 'ENROLLMENT_OPEN' },
+  });
+  check(
+    'apertura de matrícula del periodo',
+    openedPeriod.status === 200 && openedPeriod.body.status === 'ENROLLMENT_OPEN',
+    openedPeriod,
+  );
+
+  const structureGroup = await api('/admin/groups', { method: 'POST', body: groupPayload });
+  check(
+    'creación de grupo con horario',
+    structureGroup.status === 201 &&
+      structureGroup.body.schedules.length === 1 &&
+      structureGroup.body.schedules[0].startTime === freeSlot.startTime,
+    structureGroup,
+  );
+
+  const conflictGroup = await api('/admin/groups', {
+    method: 'POST',
+    body: { ...groupPayload, code: 'G-02' },
+  });
+  check(
+    'conflicto de horario del educador',
+    conflictGroup.status === 409 && conflictGroup.body?.code === 'EDUCATOR_SCHEDULE_CONFLICT',
+    conflictGroup,
+  );
+
+  const duplicateGroupCode = await api('/admin/groups', {
+    method: 'POST',
+    body: { ...groupPayload, code: groupPayload.code, educatorId: null, schedules: [] },
+  });
+  check(
+    'código de grupo duplicado',
+    duplicateGroupCode.status === 409 && duplicateGroupCode.body?.code === 'GROUP_CODE_TAKEN',
+    duplicateGroupCode,
+  );
+
+  const invalidSchedule = await api('/admin/groups', {
+    method: 'POST',
+    body: {
+      ...groupPayload,
+      code: 'G-INV',
+      educatorId: null,
+      schedules: [{ dayOfWeek: 3, startTime: '10:00', endTime: '09:00', room: null }],
+    },
+  });
+  check(
+    'horario inválido rechazado',
+    invalidSchedule.status === 422 && invalidSchedule.body?.code === 'INVALID_SCHEDULE',
+    invalidSchedule,
+  );
+
+  const invalidPeriod = await api('/admin/periods', {
+    method: 'POST',
+    body: {
+      name: `E2E-INV-${Date.now()}`,
+      startDate: '2028-06-30',
+      endDate: '2028-02-01',
+      enrollmentStartAt: '2028-01-10T08:00:00.000Z',
+      enrollmentEndAt: '2028-01-31T23:59:00.000Z',
+    },
+  });
+  check(
+    'rango de periodo inválido',
+    invalidPeriod.status === 422 && invalidPeriod.body?.code === 'INVALID_PERIOD_RANGE',
+    invalidPeriod,
+  );
+
+  const replacedSchedules = await api(`/admin/groups/${structureGroup.body.id}/schedules`, {
+    method: 'PUT',
+    body: {
+      schedules: [
+        {
+          dayOfWeek: replacementSlot.dayOfWeek,
+          startTime: replacementSlot.startTime,
+          endTime: replacementSlot.endTime,
+          room: null,
+        },
+      ],
+    },
+  });
+  check(
+    'reemplazo atómico de horarios',
+    replacedSchedules.status === 200 &&
+      replacedSchedules.body.schedules.length === 1 &&
+      replacedSchedules.body.schedules[0].dayOfWeek === replacementSlot.dayOfWeek,
+    replacedSchedules,
+  );
+
+  const publicProgramGroups = await api(`/public/programs/${structureProgram.body.id}/groups`);
+  const publicStructureGroup = publicProgramGroups.body.find(
+    (item) => item.id === structureGroup.body.id,
+  );
+  check(
+    'grupo nuevo visible en el catálogo público',
+    publicProgramGroups.status === 200 &&
+      Boolean(publicStructureGroup) &&
+      publicStructureGroup.availableSeats === 2,
+    publicProgramGroups,
+  );
+
+  async function enrollIntoStructureGroup(suffix) {
+    const documentNumber = `7${Date.now().toString().slice(-8)}${suffix}`;
+    return api('/public/enrollments', {
+      method: 'POST',
+      body: {
+        idempotencyKey: crypto.randomUUID(),
+        student: {
+          documentType: 'CC',
+          documentNumber,
+          firstName: 'Verificación',
+          middleName: null,
+          lastName: `Estructura ${suffix}`,
+          secondLastName: null,
+          birthDate: '1994-05-20',
+          gender: 'PREFER_NOT_TO_SAY',
+          email: `${unique(`estructura${suffix}`)}@example.test`,
+          phone: '3005556677',
+          address: 'Carrera 5 # 6-7',
+          neighborhood: 'Centro',
+          city: 'Pereira',
+          department: 'Risaralda',
+          country: 'Colombia',
+        },
+        guardian: null,
+        programId: structureProgram.body.id,
+        periodId: structurePeriod.body.id,
+        groupId: structureGroup.body.id,
+        consents: {
+          privacyNoticeVersion: '2026-11',
+          termsVersion: '2026-11',
+          dataProcessingAccepted: true,
+          guardianAuthorizationAccepted: false,
+        },
+      },
+    });
+  }
+
+  const firstStructureEnrollment = await enrollIntoStructureGroup(1);
+  const secondStructureEnrollment = await enrollIntoStructureGroup(2);
+  check(
+    'matrícula en el grupo nuevo',
+    firstStructureEnrollment.status === 201 && secondStructureEnrollment.status === 201,
+    [firstStructureEnrollment, secondStructureEnrollment],
+  );
+
+  const belowOccupancy = await api(`/admin/groups/${structureGroup.body.id}`, {
+    method: 'PATCH',
+    body: { maxCapacity: 1 },
+  });
+  check(
+    'no reduce cupo por debajo de la ocupación',
+    belowOccupancy.status === 409 && belowOccupancy.body?.code === 'CAPACITY_BELOW_OCCUPANCY',
+    belowOccupancy,
+  );
+
+  const adminGroups = await api(`/admin/groups?periodId=${structurePeriod.body.id}`);
+  const listedGroup = adminGroups.body.find((item) => item.id === structureGroup.body.id);
+  check(
+    'grupo administrable con ocupación',
+    adminGroups.status === 200 && Boolean(listedGroup) && listedGroup.occupiedCount === 2,
+    adminGroups,
+  );
+
   const educatorEmail = 'educador.demo@lucytejada.local';
   await resetPrivilegedUser(educatorEmail, 'Educador2026!');
   await loginAndHarden(educatorEmail, 'Educador2026!', 'Educador2026!Segura');
