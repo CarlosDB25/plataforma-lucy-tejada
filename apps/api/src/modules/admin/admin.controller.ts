@@ -8,9 +8,10 @@ import {
   Post,
   Query,
   Req,
+  Res,
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import type { FastifyRequest } from 'fastify';
+import type { FastifyReply, FastifyRequest } from 'fastify';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import {
   CurrentUser,
@@ -85,6 +86,38 @@ export class AdminController {
   @ApiOperation({ summary: 'Reporte agregado de asistencia por grupo' })
   attendance() {
     return this.admin.attendanceReport();
+  }
+
+  @Get('reports/occupancy/export')
+  @RequirePermissions('reports:read')
+  @ApiOperation({ summary: 'Exportar cupos y ocupación por grupo en CSV' })
+  async occupancyExport(
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: FastifyRequest,
+    @Res() reply: FastifyReply,
+  ) {
+    const file = await this.admin.exportOccupancyCsv(user.id, request);
+    reply
+      .header('content-type', 'text/csv; charset=utf-8')
+      .header('content-disposition', `attachment; filename="${file.filename}"`)
+      .header('cache-control', 'no-store')
+      .send(file.csv);
+  }
+
+  @Get('reports/attendance/export')
+  @RequirePermissions('reports:read')
+  @ApiOperation({ summary: 'Exportar el reporte de asistencia por grupo en CSV' })
+  async attendanceExport(
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: FastifyRequest,
+    @Res() reply: FastifyReply,
+  ) {
+    const file = await this.admin.exportAttendanceCsv(user.id, request);
+    reply
+      .header('content-type', 'text/csv; charset=utf-8')
+      .header('content-disposition', `attachment; filename="${file.filename}"`)
+      .header('cache-control', 'no-store')
+      .send(file.csv);
   }
 
   @Get('outbox')

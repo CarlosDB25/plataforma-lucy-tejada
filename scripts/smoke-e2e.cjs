@@ -296,6 +296,31 @@ const adminCookies = { ...cookies };
   const attendanceReport = await api('/admin/reports/attendance');
   check('reporte de asistencia', attendanceReport.status === 200, attendanceReport);
 
+  const occupancyCsv = await api('/admin/reports/occupancy/export');
+  check(
+    'exportación CSV de ocupación',
+    occupancyCsv.status === 200 &&
+      typeof occupancyCsv.body === 'string' &&
+      occupancyCsv.body.startsWith('Programa,Grupo,Periodo,'),
+    occupancyCsv.status,
+  );
+
+  const attendanceCsv = await api('/admin/reports/attendance/export');
+  check(
+    'exportación CSV de asistencia',
+    attendanceCsv.status === 200 &&
+      typeof attendanceCsv.body === 'string' &&
+      attendanceCsv.body.startsWith('Programa,Grupo,Sesiones,'),
+    attendanceCsv.status,
+  );
+
+  const exportAudit = await api('/admin/audit?eventType=report.exported&page=1&pageSize=10');
+  check(
+    'auditoría de exportación',
+    exportAudit.status === 200 && exportAudit.body.total >= 2,
+    exportAudit,
+  );
+
   const outbox = await api('/admin/outbox');
   check('admin outbox', outbox.status === 200 && outbox.body.length > 0, outbox);
   const sentWithNotification = outbox.body.find((event) => event.notifications.length > 0);

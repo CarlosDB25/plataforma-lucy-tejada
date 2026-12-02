@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import { apiFetch, ApiError } from '@/lib/api';
+import { apiFetch, ApiError, type ApiErrorBody } from '@/lib/api';
 import { StructurePanel } from '@/components/admin/StructurePanel';
 
 interface Me {
@@ -213,6 +213,42 @@ export default function AdminDashboardPage() {
     setOccupancy(occupancyData);
     setAttendance(attendanceData);
   }, []);
+
+  const downloadCsv = useCallback(
+    async (path: string, fallbackName: string, label: string) => {
+      setBusy(true);
+      try {
+        const response = await fetch(path, { credentials: 'include' });
+        if (!response.ok) {
+          let body: ApiErrorBody = {};
+          try {
+            body = (await response.json()) as ApiErrorBody;
+          } catch {
+            body = { message: response.statusText };
+          }
+          throw new ApiError(response.status, body);
+        }
+        const blob = await response.blob();
+        const header = response.headers.get('content-disposition') ?? '';
+        const match = /filename="?([^";]+)"?/.exec(header);
+        const filename = match?.[1] ?? fallbackName;
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = filename;
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        URL.revokeObjectURL(url);
+        setMessage({ type: 'success', text: `${label} descargado en formato CSV.` });
+      } catch (err) {
+        notifyError(err, `No fue posible exportar ${label.toLowerCase()}.`);
+      } finally {
+        setBusy(false);
+      }
+    },
+    [notifyError],
+  );
 
   const loadOutbox = useCallback(async () => {
     setOutbox(await apiFetch<OutboxItem[]>('/api/v1/admin/outbox'));
@@ -716,7 +752,23 @@ export default function AdminDashboardPage() {
       {tab === 'reports' && (
         <section className="mt-4 space-y-4">
           <div className="overflow-x-auto rounded-xl border border-stone-200 bg-white p-4">
-            <h2 className="text-lg font-bold">Ocupación por grupo</h2>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-lg font-bold">Ocupación por grupo</h2>
+              <button
+                type="button"
+                className={buttonClass}
+                disabled={busy}
+                onClick={() =>
+                  void downloadCsv(
+                    '/api/v1/admin/reports/occupancy/export',
+                    'ocupacion.csv',
+                    'Reporte de ocupación',
+                  )
+                }
+              >
+                Descargar CSV
+              </button>
+            </div>
             <table className="mt-3 w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-stone-200">
@@ -749,7 +801,23 @@ export default function AdminDashboardPage() {
           </div>
 
           <div className="overflow-x-auto rounded-xl border border-stone-200 bg-white p-4">
-            <h2 className="text-lg font-bold">Asistencia por grupo</h2>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-lg font-bold">Asistencia por grupo</h2>
+              <button
+                type="button"
+                className={buttonClass}
+                disabled={busy}
+                onClick={() =>
+                  void downloadCsv(
+                    '/api/v1/admin/reports/attendance/export',
+                    'asistencia.csv',
+                    'Reporte de asistencia',
+                  )
+                }
+              >
+                Descargar CSV
+              </button>
+            </div>
             <table className="mt-3 w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-stone-200">

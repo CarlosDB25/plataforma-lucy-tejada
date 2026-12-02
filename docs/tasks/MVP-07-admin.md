@@ -1,6 +1,6 @@
 # MVP-07 — Administración y reportes básicos
 
-- **Estado:** ✅ implementado (exportación CSV pendiente)
+- **Estado:** ✅ implementado (incluye exportación CSV auditada)
 - **Depende de:** MVP-06
 - **Bloquea a:** MVP-08
 
@@ -19,6 +19,7 @@ Dar al equipo administrativo las herramientas mínimas de operación y consulta.
 ## Archivos
 
 ```
+apps/api/src/common/csv.ts
 apps/api/src/modules/admin/
 apps/web/src/app/(admin)/admin/page.tsx
 ```
@@ -29,7 +30,9 @@ apps/web/src/app/(admin)/admin/page.tsx
 - [x] Auditoría filtrable por actor, entidad y fecha.
 - [x] Solicitudes de datos con estados y plazos.
 - [x] Reporte de ocupación por grupo.
-- [ ] Exportaciones auditadas y sin PII innecesaria.
+- [x] Exportaciones auditadas y sin PII innecesaria. CSV UTF-8 de ocupación y asistencia en
+  `GET /admin/reports/occupancy/export` y `GET /admin/reports/attendance/export`, con evento
+  `report.exported` en la misma transacción.
 
 ## Notas
 
