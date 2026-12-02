@@ -80,22 +80,22 @@ export default function HomePage() {
         </div>
 
         <aside className="rounded-2xl border border-amber-200 bg-white p-6 shadow-sm">
-          <h2 className="text-lg font-bold">Estado del MVP</h2>
+          <h2 className="text-lg font-bold">Estado del Release 1.0</h2>
           <p className="mt-2 text-sm text-stone-600">
-            Esta es la base del Release 1.0. La plataforma se implementa por fases; las pantallas
-            marcadas como pendientes se habilitan en las siguientes entregas.
+            Plataforma en operación: inscripción en línea, matrícula, asistencia, evaluación
+            cualitativa, notificaciones por correo, auditoría y hábeas data.
           </p>
           <ul className="mt-4 space-y-3 text-sm">
             {[
               ['Estructura y documentación', 'Lista'],
               ['Reglas de matrícula, asistencia y evaluación', 'Listas y probadas'],
-              ['API y base de datos', 'En implementación'],
-              ['Autenticación y auditoría', 'Siguiente fase'],
-              ['Panel administrativo completo', 'Pendiente'],
+              ['API y base de datos', 'Disponible'],
+              ['Autenticación y auditoría', 'Disponible'],
+              ['Panel administrativo', 'Disponible'],
             ].map(([label, state]) => (
               <li key={label} className="flex items-center justify-between gap-3">
                 <span>{label}</span>
-                <span className="rounded-full bg-stone-100 px-2.5 py-1 text-xs font-semibold text-stone-700">
+                <span className="rounded-full bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-800">
                   {state}
                 </span>
               </li>

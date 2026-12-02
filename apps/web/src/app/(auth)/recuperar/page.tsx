@@ -39,7 +39,7 @@ export default function ForgotPasswordPage() {
         <p className="mt-2 text-sm text-stone-600">
           Escribe tu correo y te enviaremos un enlace para restablecer la contraseña.
         </p>
-        <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
+        <form className="mt-6 space-y-4" method="post" onSubmit={handleSubmit}>
           <label className="block text-sm font-semibold">
             Correo electrónico
             <input

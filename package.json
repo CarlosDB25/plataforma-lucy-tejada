@@ -11,13 +11,16 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "concurrently -n api,web -c blue,green \"npm run dev -w @lucy/api\" \"npm run dev -w @lucy/web\"",
+    "predev": "npm run build -w @lucy/domain",
+    "dev": "concurrently -n api,web,worker -c blue,green,magenta \"npm run dev -w @lucy/api\" \"npm run dev -w @lucy/web\" \"npm run dev -w @lucy/worker\"",
     "dev:api": "npm run dev -w @lucy/api",
     "dev:web": "npm run dev -w @lucy/web",
     "dev:worker": "npm run dev -w @lucy/worker",
+    "prebuild": "npm run build -w @lucy/domain",
     "build": "npm run build --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "test:domain": "npm run test -w @lucy/domain",
+    "pretypecheck": "npm run build -w @lucy/domain",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "npm run lint --workspaces --if-present",
     "format": "prettier --write .",

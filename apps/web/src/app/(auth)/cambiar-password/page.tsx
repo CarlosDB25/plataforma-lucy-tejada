@@ -45,7 +45,7 @@ export default function ChangePasswordPage() {
         <p className="mt-2 text-sm text-stone-600">
           Mínimo 12 caracteres, con mayúscula, minúscula, número y carácter especial.
         </p>
-        <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
+        <form className="mt-6 space-y-4" method="post" onSubmit={handleSubmit}>
           <label className="block text-sm font-semibold">
             Contraseña actual
             <input

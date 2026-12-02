@@ -29,6 +29,7 @@ import {
   type MfaVerifyBody,
   type ResetPasswordBody,
 } from './auth.schemas';
+import { ConsentsService } from '../legal/consents.service';
 import { AuthService } from './auth.service';
 import {
   REFRESH_COOKIE,
@@ -46,7 +47,10 @@ function meta(request: RequestWithUser) {
 @ApiTags('auth')
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly consents: ConsentsService,
+  ) {}
 
   @Public()
   @Post('login')
@@ -123,7 +127,7 @@ export class AuthController {
 
   @Get('me')
   @ApiOperation({ summary: 'Datos del usuario autenticado' })
-  me(@CurrentUser() user: AuthenticatedUser) {
+  async me(@CurrentUser() user: AuthenticatedUser) {
     return {
       id: user.id,
       email: user.email,
@@ -132,6 +136,7 @@ export class AuthController {
       permissions: user.permissions,
       mfaEnabled: user.mfaEnabled,
       mustChangePassword: user.mustChangePassword,
+      consents: await this.consents.status(user.id, user.personId),
     };
   }
 

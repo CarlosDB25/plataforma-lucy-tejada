@@ -16,8 +16,6 @@
     "skipLibCheck": true,
     "strictPropertyInitialization": false,
     "paths": {
-      "@lucy/domain": ["../../packages/domain/src/index.ts"],
-      "@lucy/domain/*": ["../../packages/domain/src/*"],
       "@lucy/contracts": ["../../packages/contracts/src/index.ts"],
       "@lucy/contracts/*": ["../../packages/contracts/src/*"]
     }

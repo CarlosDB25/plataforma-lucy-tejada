@@ -344,6 +344,247 @@ export const ConsentVersionSchema = z.object({
 });
 
 /* -------------------------------------------------------------------------- */
+/* Academic, educator and admin                                               */
+/* -------------------------------------------------------------------------- */
+
+export const AcademicSummaryListSchema = z.object({
+  students: z.array(AcademicSummarySchema),
+});
+
+export const ConsentStatusSchema = z.object({
+  privacyNoticeVersion: z.string(),
+  termsVersion: z.string(),
+  privacyNoticeAccepted: z.boolean(),
+  termsAccepted: z.boolean(),
+});
+
+export const ConsentAcceptRequestSchema = z.object({
+  types: z
+    .array(z.enum(['PRIVACY_NOTICE', 'TERMS_OF_USE']))
+    .min(1)
+    .max(2),
+});
+
+export const PublicDataRequestResponseSchema = z.object({
+  id: IdSchema,
+  status: z.enum(['RECEIVED', 'IN_REVIEW', 'RESOLVED', 'REJECTED']),
+  receivedAt: z.string().datetime(),
+  dueAt: z.string().datetime().nullable(),
+  message: z.string(),
+});
+
+export const DataSubjectRequestSchema = z.object({
+  id: IdSchema,
+  type: z.enum(['ACCESS', 'RECTIFICATION', 'SUPPRESSION', 'REVOCATION']),
+  description: z.string(),
+  status: z.enum(['RECEIVED', 'IN_REVIEW', 'RESOLVED', 'REJECTED']),
+  receivedAt: z.string().datetime(),
+  dueAt: z.string().datetime().nullable(),
+  resolvedAt: z.string().datetime().nullable(),
+  resolution: z.string().nullable(),
+});
+
+export const DataSubjectRequestUpdateSchema = z.object({
+  status: z.enum(['RECEIVED', 'IN_REVIEW', 'RESOLVED', 'REJECTED']),
+  resolution: z.string().max(2000).nullable().optional(),
+});
+
+export const AdminUserSchema = z.object({
+  id: IdSchema,
+  email: z.string().email(),
+  displayName: z.string(),
+  documentNumber: z.string(),
+  status: z.enum(['ACTIVE', 'INACTIVE', 'LOCKED']),
+  roles: z.array(z.enum(['STUDENT', 'GUARDIAN', 'EDUCATOR', 'ADMIN'])),
+  mustChangePassword: z.boolean(),
+  createdAt: z.string().datetime(),
+});
+
+export const AdminUserCreateRequestSchema = z.object({
+  documentType: z.enum(['CC', 'TI', 'CE', 'PA', 'RC']),
+  documentNumber: z.string().min(3).max(30),
+  firstName: z.string().min(1).max(100),
+  lastName: z.string().min(1).max(100),
+  birthDate: DateOnlySchema,
+  gender: z.enum(['FEMALE', 'MALE', 'NON_BINARY', 'PREFER_NOT_TO_SAY', 'OTHER']),
+  email: z.string().email(),
+  phone: z.string().min(7).max(30),
+  address: z.string().min(1).max(200),
+  neighborhood: z.string().min(1).max(120),
+  roles: z.array(z.enum(['STUDENT', 'GUARDIAN', 'EDUCATOR', 'ADMIN'])).min(1),
+});
+
+export const AdminUserUpdateRequestSchema = z.object({
+  status: z.enum(['ACTIVE', 'INACTIVE', 'LOCKED']).optional(),
+  roles: z.array(z.enum(['STUDENT', 'GUARDIAN', 'EDUCATOR', 'ADMIN'])).min(1).optional(),
+});
+
+export const AuditEventSchema = z.object({
+  id: IdSchema,
+  eventType: z.string(),
+  actorUserId: IdSchema.nullable(),
+  actorRole: z.string().nullable(),
+  action: z.string(),
+  entityType: z.string().nullable(),
+  entityId: IdSchema.nullable(),
+  result: z.enum(['SUCCESS', 'FAILURE', 'DENIED']),
+  metadata: z.record(z.unknown()).nullable(),
+  createdAt: z.string().datetime(),
+});
+
+export const AuditQuerySchema = z.object({
+  actorUserId: IdSchema.optional(),
+  eventType: z.string().optional(),
+  entityType: z.string().optional(),
+  from: z.string().datetime().optional(),
+  to: z.string().datetime().optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+export const OutboxEventSchema = z.object({
+  id: IdSchema,
+  eventType: z.string(),
+  aggregateType: z.string(),
+  aggregateId: IdSchema,
+  status: z.enum(['PENDING', 'PROCESSING', 'SENT', 'FAILED', 'DEAD']),
+  attempts: z.number().int().min(0),
+  maxAttempts: z.number().int().min(1),
+  lastError: z.string().nullable(),
+  createdAt: z.string().datetime(),
+  processedAt: z.string().datetime().nullable(),
+});
+
+export const NotificationLogSchema = z.object({
+  id: IdSchema,
+  outboxEventId: IdSchema,
+  recipientEmail: z.string().email(),
+  templateCode: z.string(),
+  status: z.enum(['PENDING', 'SENT', 'FAILED']),
+  error: z.string().nullable(),
+  sentAt: z.string().datetime().nullable(),
+  createdAt: z.string().datetime(),
+});
+
+export const EducatorGroupSchema = z.object({
+  id: IdSchema,
+  code: z.string(),
+  name: z.string().nullable(),
+  programName: z.string(),
+  periodName: z.string(),
+  classroom: z.string().nullable(),
+  maxCapacity: z.number().int().min(0),
+  occupiedCount: z.number().int().min(0),
+  availableSeats: z.number().int().min(0),
+  status: z.string(),
+  schedule: z.array(
+    z.object({
+      dayOfWeek: z.number().int().min(1).max(7),
+      startTime: TimeOnlySchema,
+      endTime: TimeOnlySchema,
+      room: z.string().nullable(),
+    }),
+  ),
+});
+
+export const SessionCreateRequestSchema = z.object({
+  date: DateOnlySchema,
+  startTime: TimeOnlySchema,
+  endTime: TimeOnlySchema,
+  topic: z.string().max(300).nullable().optional(),
+});
+
+export const SessionSchema = z.object({
+  id: IdSchema,
+  groupId: IdSchema,
+  date: z.string(),
+  startTime: TimeOnlySchema,
+  endTime: TimeOnlySchema,
+  status: z.enum(['SCHEDULED', 'COMPLETED', 'CANCELLED']),
+  topic: z.string().nullable(),
+});
+
+export const AttendanceRosterEntrySchema = z.object({
+  enrollmentId: IdSchema,
+  studentName: z.string(),
+  documentNumber: z.string(),
+  status: z.enum(['PRESENT', 'ABSENT', 'JUSTIFIED', 'LATE']).nullable(),
+  note: z.string().nullable(),
+  recordedAt: z.string().datetime().nullable(),
+});
+
+export const AttendanceSummarySchema = z.object({
+  totalRecords: z.number().int().min(0),
+  present: z.number().int().min(0),
+  absent: z.number().int().min(0),
+  justified: z.number().int().min(0),
+  late: z.number().int().min(0),
+  attendanceRate: z.number().nullable(),
+});
+
+export const EvaluationCatalogSchema = z.object({
+  enrollments: z.array(
+    z.object({
+      enrollmentId: IdSchema,
+      studentName: z.string(),
+      documentNumber: z.string(),
+    }),
+  ),
+  indicators: z.array(
+    z.object({
+      id: IdSchema,
+      code: z.string(),
+      name: z.string(),
+    }),
+  ),
+  levels: z.array(
+    z.object({
+      id: IdSchema,
+      code: z.string(),
+      label: z.string(),
+      order: z.number().int(),
+    }),
+  ),
+  evaluations: z.array(
+    z.object({
+      id: IdSchema,
+      enrollmentId: IdSchema,
+      indicatorId: IdSchema,
+      indicatorName: z.string(),
+      levelLabel: z.string(),
+      comment: z.string().nullable(),
+      status: z.enum(['DRAFT', 'PUBLISHED']),
+      evaluatedAt: z.string().datetime(),
+    }),
+  ),
+});
+
+export const OccupancyReportRowSchema = z.object({
+  groupId: IdSchema,
+  groupCode: z.string(),
+  programName: z.string(),
+  periodName: z.string(),
+  maxCapacity: z.number().int().min(0),
+  occupiedCount: z.number().int().min(0),
+  availableSeats: z.number().int().min(0),
+  occupancyRate: z.number().min(0),
+  status: z.string(),
+});
+
+export const AttendanceReportRowSchema = z.object({
+  groupId: IdSchema,
+  groupCode: z.string(),
+  programName: z.string(),
+  sessionCount: z.number().int().min(0),
+  totalRecords: z.number().int().min(0),
+  present: z.number().int().min(0),
+  absent: z.number().int().min(0),
+  justified: z.number().int().min(0),
+  late: z.number().int().min(0),
+  attendanceRate: z.number().nullable(),
+});
+
+/* -------------------------------------------------------------------------- */
 /* Inferred types                                                             */
 /* -------------------------------------------------------------------------- */
 
@@ -361,3 +602,20 @@ export type AcademicSummary = z.infer<typeof AcademicSummarySchema>;
 export type AttendanceBatchRequest = z.infer<typeof AttendanceBatchRequestSchema>;
 export type EvaluationCreateRequest = z.infer<typeof EvaluationCreateRequestSchema>;
 export type DataSubjectRequestCreate = z.infer<typeof DataSubjectRequestCreateSchema>;
+export type AcademicSummaryList = z.infer<typeof AcademicSummaryListSchema>;
+export type ConsentStatus = z.infer<typeof ConsentStatusSchema>;
+export type PublicDataRequestResponse = z.infer<typeof PublicDataRequestResponseSchema>;
+export type DataSubjectRequest = z.infer<typeof DataSubjectRequestSchema>;
+export type AdminUser = z.infer<typeof AdminUserSchema>;
+export type AdminUserCreateRequest = z.infer<typeof AdminUserCreateRequestSchema>;
+export type AdminUserUpdateRequest = z.infer<typeof AdminUserUpdateRequestSchema>;
+export type AuditEvent = z.infer<typeof AuditEventSchema>;
+export type OutboxEvent = z.infer<typeof OutboxEventSchema>;
+export type NotificationLog = z.infer<typeof NotificationLogSchema>;
+export type EducatorGroup = z.infer<typeof EducatorGroupSchema>;
+export type SessionCreateRequest = z.infer<typeof SessionCreateRequestSchema>;
+export type Session = z.infer<typeof SessionSchema>;
+export type AttendanceRosterEntry = z.infer<typeof AttendanceRosterEntrySchema>;
+export type EvaluationCatalog = z.infer<typeof EvaluationCatalogSchema>;
+export type OccupancyReportRow = z.infer<typeof OccupancyReportRowSchema>;
+export type AttendanceReportRow = z.infer<typeof AttendanceReportRowSchema>;

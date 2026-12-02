@@ -48,7 +48,7 @@ function ResetForm() {
 
   return (
     <>
-      <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
+      <form className="mt-6 space-y-4" method="post" onSubmit={handleSubmit}>
         <label className="block text-sm font-semibold">
           Nueva contraseña
           <input
