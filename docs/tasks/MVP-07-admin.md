@@ -1,6 +1,6 @@
 # MVP-07 — Administración y reportes básicos
 
-- **Estado:** ⛔ pendiente
+- **Estado:** ✅ implementado (exportación CSV pendiente)
 - **Depende de:** MVP-06
 - **Bloquea a:** MVP-08
 
@@ -16,27 +16,24 @@ Dar al equipo administrativo las herramientas mínimas de operación y consulta.
 - Reportes operativos: cupos por grupo, ocupación, asistencia agregada.
 - Exportación CSV (auditada).
 
-## Archivos a crear
+## Archivos
 
 ```
 apps/api/src/modules/admin/
-apps/api/src/modules/audit/audit.controller.ts
-apps/api/src/modules/reports/
-apps/web/src/app/(admin)/admin/usuarios/page.tsx
-apps/web/src/app/(admin)/admin/auditoria/page.tsx
-apps/web/src/app/(admin)/admin/solicitudes/page.tsx
-apps/web/src/app/(admin)/admin/reportes/page.tsx
+apps/web/src/app/(admin)/admin/page.tsx
 ```
 
 ## Criterios de aceptación
 
-- [ ] Admin crea/desactiva usuarios y asigna roles.
-- [ ] Auditoría filtrable por actor, entidad y fecha.
-- [ ] Solicitudes de datos con estados y plazos.
-- [ ] Reporte de ocupación por grupo.
+- [x] Admin crea/desactiva usuarios y asigna roles.
+- [x] Auditoría filtrable por actor, entidad y fecha.
+- [x] Solicitudes de datos con estados y plazos.
+- [x] Reporte de ocupación por grupo.
 - [ ] Exportaciones auditadas y sin PII innecesaria.
 
 ## Notas
 
+- El panel administrativo vive en una sola página con pestañas (usuarios, auditoría, reportes,
+  notificaciones y hábeas data) para reducir navegación.
 - Los reportes avanzados (CAR-10) quedan fuera del MVP.
 - Respetar titularidad y mínimo privilegio.

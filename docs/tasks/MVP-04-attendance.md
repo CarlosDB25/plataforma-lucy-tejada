@@ -1,6 +1,6 @@
 # MVP-04 — Asistencia
 
-- **Estado:** ⛔ pendiente
+- **Estado:** ✅ implementado
 - **Depende de:** MVP-03
 - **Bloquea a:** MVP-05
 
@@ -11,33 +11,31 @@ Registrar asistencia por sesión con historial y control de edición.
 ## Alcance
 
 - CRUD de `ClassSession` (educador/admin).
-- `POST /groups/:groupId/sessions/:sessionId/attendance` (lote).
+- `POST /sessions/:sessionId/attendance` (lote).
 - Edición con ventana (7 días) y motivo (48 h).
 - Historial de cambios.
 - Resumen de asistencia para estudiante/acudiente.
 - Pantalla de lista del docente.
 
-## Archivos a crear
+## Archivos
 
 ```
-apps/api/src/modules/attendance/
-  attendance.module.ts
-  attendance.controller.ts
-  attendance.service.ts
-apps/web/src/app/(educator)/docente/grupos/[groupId]/asistencia/page.tsx
+apps/api/src/modules/educator/
+apps/web/src/app/(educator)/docente/page.tsx
 ```
 
 ## Criterios de aceptación
 
-- [ ] Educador registra asistencia de su grupo.
-- [ ] Rechaza matrícula inactiva o de otro grupo.
-- [ ] Rechaza duplicados en el lote.
-- [ ] Edición fuera de ventana bloqueada.
-- [ ] Edición tardía exige motivo y deja historial.
-- [ ] Estudiante ve su porcentaje de asistencia.
+- [x] Educador registra asistencia de su grupo.
+- [x] Rechaza matrícula inactiva o de otro grupo.
+- [x] Rechaza duplicados en el lote.
+- [x] Edición fuera de ventana bloqueada.
+- [x] Edición tardía exige motivo y deja historial.
+- [x] Estudiante ve su porcentaje de asistencia.
 
 ## Notas
 
-- Usar `evaluateAttendanceBatch`.
-- Inyectar `now`.
+- Se usa `evaluateAttendanceBatch` y `summarizeAttendance` del dominio; la API solo carga
+  snapshots, persiste y audita.
+- La ventana y el motivo viven en el dominio, con `now` inyectado.
 - Ver skill `lucy-domain`.

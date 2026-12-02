@@ -1,6 +1,6 @@
 # MVP-05 — Evaluación cualitativa
 
-- **Estado:** ⛔ pendiente
+- **Estado:** ✅ implementado (administración de escalas por semilla)
 - **Depende de:** MVP-04
 - **Bloquea a:** MVP-06
 
@@ -16,28 +16,26 @@ Permitir que el educador evalúe por indicadores y escala cualitativa, con histo
 - Vista de evaluación para estudiante/acudiente.
 - Pantalla de evaluación del docente.
 
-## Archivos a crear
+## Archivos
 
 ```
-apps/api/src/modules/evaluation/
-  evaluation.module.ts
-  evaluation.controller.ts
-  evaluation.service.ts
-apps/web/src/app/(educator)/docente/grupos/[groupId]/evaluacion/page.tsx
-apps/web/src/app/(student)/mi-cuenta/evaluaciones/page.tsx
+apps/api/src/modules/educator/
+apps/web/src/app/(educator)/docente/page.tsx
+apps/web/src/app/(student)/mi-cuenta/page.tsx
 ```
 
 ## Criterios de aceptación
 
-- [ ] Educador evalúa solo sus grupos.
-- [ ] Rechaza indicador inactivo o de otro programa.
-- [ ] Rechaza nivel de otra escala.
-- [ ] Publicar cambia estado.
-- [ ] Editar publicado exige motivo y deja historial.
-- [ ] No se muestra promedio sin equivalencias.
-- [ ] Estudiante ve etiquetas y comentarios, no notas inventadas.
+- [x] Educador evalúa solo sus grupos.
+- [x] Rechaza indicador inactivo o de otro programa.
+- [x] Rechaza nivel de otra escala.
+- [x] Publicar cambia estado.
+- [x] Editar publicado exige motivo y deja historial.
+- [x] No se muestra promedio sin equivalencias.
+- [x] Estudiante ve etiquetas y comentarios, no notas inventadas.
 
 ## Notas
 
-- Usar `validateEvaluation`, `publishEvaluation`, `updateEvaluation`.
+- Se usan `validateEvaluation`, `publishEvaluation` y `updateEvaluation` del dominio.
+- La escala y los indicadores se cargan por semilla; falta su administración desde la interfaz.
 - Ver ADR-0011.

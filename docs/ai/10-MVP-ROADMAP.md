@@ -21,7 +21,7 @@
 - Auditoría de login y accesos.
 - Pantallas: login completo, cambio de contraseña, MFA.
 
-### MVP-02 — Catálogo e inscripción/matrícula 🚧 (siguiente)
+### MVP-02 — Catálogo e inscripción/matrícula ✅
 
 - `GET /public/programs`, `GET /public/programs/:id/groups`.
 - `POST /public/enrollments` transaccional + idempotencia + outbox.
@@ -30,40 +30,41 @@
 - Confirmación automática configurable.
 - Pantalla de inscripción conectada y confirmación.
 
-### MVP-03 — Grupos, docentes y consulta académica ⛔
+### MVP-03 — Grupos, docentes y consulta académica 🚧
 
-- CRUD de programas, periodos, grupos y horarios (admin).
-- Asignación de educador.
-- `GET /me/academic-summary` para estudiante/acudiente.
-- Pantalla "Mi cuenta".
+- CRUD de programas, periodos, grupos y horarios (admin): pendiente.
+- Asignación de educador (por semilla): pendiente de interfaz.
+- `GET /academic/me` para estudiante/acudiente: listo.
+- Pantalla "Mi cuenta": lista.
 
-### MVP-04 — Asistencia ⛔
+### MVP-04 — Asistencia ✅
 
-- CRUD de sesiones de clase.
+- CRUD de sesiones de clase (crear/actualizar desde el panel docente).
 - Registro por lote, edición con ventana y motivo.
 - Historial.
 - Pantalla de lista del docente.
 
-### MVP-05 — Evaluación cualitativa ⛔
+### MVP-05 — Evaluación cualitativa ✅
 
-- Escalas, niveles e indicadores.
+- Escalas, niveles e indicadores (por semilla).
 - Crear/editar/publicar evaluaciones.
 - Historial y autoría.
 - Pantalla de evaluación del docente y vista del estudiante.
 
-### MVP-06 — Comunicaciones y outbox ⛔
+### MVP-06 — Comunicaciones y outbox ✅
 
 - Worker con `SKIP LOCKED`, reintentos y backoff.
 - Plantillas de correo.
 - Envío de credenciales y confirmaciones.
 - Panel de reintentos (admin).
 
-### MVP-07 — Administración y reportes básicos ⛔
+### MVP-07 — Administración y reportes básicos ✅
 
 - Gestión de usuarios y roles.
-- Auditoría consultable.
-- Solicitudes de datos.
+- Auditoría consultable con filtros.
+- Solicitudes de datos (hábeas data).
 - Reportes operativos simples (cupos, asistencia).
+- Exportación CSV: pendiente.
 
 ### MVP-08 — Endurecimiento y despliegue ⛔
 
