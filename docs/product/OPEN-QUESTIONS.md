@@ -21,6 +21,9 @@ cerradas ya están reflejadas en `docs/ai/04-BUSINESS-RULES.md`, en los ADRs y e
 | D-11 | ¿Reingreso tras retiro? | **Nueva matrícula** si hay cupo; la anterior queda `RETIRADO`. |
 | D-12 | ¿Reportes del MVP? | **Cupos/ocupación y asistencia.** Dashboards avanzados quedan fuera. |
 | D-13 | ¿Quién aprueba los textos legales? | **Revisión jurídica del centro** sobre el borrador del equipo técnico. |
+| D-14 | ¿En qué periodos se puede abrir un grupo a matrícula? | **Solo si el periodo está en matrícula abierta, matrícula cerrada o activo.** En borrador, finalizado o archivado el grupo queda en borrador. Las fechas del periodo siguen siendo informativas (D-10). Supuesto del equipo técnico, pendiente de confirmación administrativa. |
+| D-15 | ¿El choque de horario del educador se evalúa entre periodos con fechas solapadas? | **No se comparan fechas todavía.** Se bloquea si el educador ya tiene un grupo vigente (no cerrado/cancelado) en un periodo no finalizado/archivado que coincide en día y hora. Es conservador: evita dobles asignaciones, pero puede impedir reutilizar el mismo horario en periodos futuros. Pendiente confirmación administrativa. |
+| D-16 | ¿Qué transiciones de estado de un periodo son válidas? | **Sin restricción en el MVP.** El panel permite cualquier cambio (`DRAFT` ↔ `ENROLLMENT_OPEN` ↔ … ↔ `ARCHIVED`) y no bloquea archivar un periodo con grupos abiertos. Pendiente definir la máquina de estados con la administración. |
 
 ## Pendientes institucionales (no bloquean el desarrollo)
 

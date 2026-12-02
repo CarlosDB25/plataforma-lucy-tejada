@@ -94,6 +94,10 @@ Fuente: `Docs/Visión y Alcances – Plataforma de Gestión del Centro Cultural 
   matrícula, consulta académica (`/academic/me` y consulta administrativa), módulo docente
   (grupos, sesiones, asistencia, evaluación y publicación) y módulo administrativo (usuarios,
   auditoría paginada, reportes de ocupación y asistencia, outbox con reintento y hábeas data).
+- **Estructura académica administrable** (`structure`): CRUD de programas, periodos, grupos, cupos,
+  horarios y asignación de educador desde la pestaña «Estructura» del panel, con validación de
+  cupo vs. ocupación, choque de horario del educador (D-09) y apertura de grupos solo en periodos
+  habilitados.
 - **Consentimientos versionados** (`legal`): versiones vigentes `2026-11`, registro en la
   inscripción, estado en `/auth/me` y aceptación autenticada de aviso de privacidad y términos.
 - **Hábeas data real**: formulario público con radicado y consulta de estado, correo de
@@ -103,18 +107,17 @@ Fuente: `Docs/Visión y Alcances – Plataforma de Gestión del Centro Cultural 
   `enrollment.confirmed`, `data_request.received`, con reintentos y backoff, estado `DEAD`,
   plantillas de correo y persistencia en `notification_logs`. Incluido en `npm run dev`.
 - **Paneles privados** (`apps/web/`): `/mi-cuenta` con información académica y consentimientos,
-  `/docente` con asistencia y evaluación cualitativa, `/admin` con usuarios, auditoría, reportes,
-  notificaciones (reintento) y hábeas data.
+  `/docente` con asistencia y evaluación cualitativa, `/admin` con usuarios, estructura académica,
+  auditoría, reportes, notificaciones (reintento) y hábeas data.
 - **Dominio compilado**: `@lucy/domain` se compila a CommonJS (`dist/`) para que la API lo consuma
   sin mezclar módulos; `predev`, `prebuild` y `pretypecheck` lo construyen antes.
 - **Verificado en este entorno**: `npm install` completo, `npm run typecheck` limpio en los seis
-  workspaces, `npm run build` de API y web, `npm run test:domain` (36 pruebas) y
+  workspaces, `npm run build` de API y web, `npm run test:domain` (57 pruebas) y
   `npm test -w @lucy/api` (16 pruebas).
 
 ### 🚧 En progreso / siguiente
 
 - Pruebas e2e automatizadas (Playwright) en CI con Postgres.
-- Edición avanzada de grupos, horarios y cupos desde el panel administrativo.
 - Notificaciones de cambios de matrícula y recordatorios de sesión.
 
 ### ⛔ Pendiente / fuera del MVP
@@ -319,7 +322,7 @@ Detalle en `docs/ai/04-BUSINESS-RULES.md`.
 | MVP-00 | Fundaciones, documentación, monorepo | ✅ |
 | MVP-01 | Identidad, auth, RBAC, auditoría | ✅ |
 | MVP-02 | Catálogo público e inscripción/matrícula | ✅ |
-| MVP-03 | Grupos, docentes, consulta académica | 🚧 (consulta lista; CRUD admin pendiente) |
+| MVP-03 | Grupos, docentes, consulta académica | ✅ |
 | MVP-04 | Asistencia | ✅ |
 | MVP-05 | Evaluación cualitativa | ✅ |
 | MVP-06 | Comunicaciones y outbox | ✅ |

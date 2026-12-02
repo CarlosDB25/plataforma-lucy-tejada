@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { apiFetch, ApiError } from '@/lib/api';
+import { StructurePanel } from '@/components/admin/StructurePanel';
 
 interface Me {
   displayName: string;
@@ -102,10 +103,11 @@ interface DataRequestItem {
   resolution: string | null;
 }
 
-type Tab = 'users' | 'audit' | 'reports' | 'outbox' | 'requests';
+type Tab = 'users' | 'structure' | 'audit' | 'reports' | 'outbox' | 'requests';
 
 const TABS: Array<{ id: Tab; label: string }> = [
   { id: 'users', label: 'Usuarios' },
+  { id: 'structure', label: 'Estructura' },
   { id: 'audit', label: 'Auditoría' },
   { id: 'reports', label: 'Reportes' },
   { id: 'outbox', label: 'Notificaciones' },
@@ -369,7 +371,7 @@ export default function AdminDashboardPage() {
           <p className="text-sm font-semibold text-amber-800">Panel administrativo</p>
           <h1 className="text-3xl font-black">{me?.displayName ?? 'Administración'}</h1>
           <p className="mt-1 text-sm text-stone-600">
-            Usuarios, auditoría, reportes, notificaciones y hábeas data.
+            Usuarios, estructura académica, auditoría, reportes, notificaciones y hábeas data.
           </p>
         </div>
         <div className="flex flex-wrap gap-3 text-sm">
@@ -413,6 +415,8 @@ export default function AdminDashboardPage() {
           {message.text}
         </p>
       )}
+
+      {tab === 'structure' && <StructurePanel />}
 
       {tab === 'users' && (
         <section className="mt-4 space-y-4">

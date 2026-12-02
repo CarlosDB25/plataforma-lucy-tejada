@@ -30,12 +30,12 @@
 - Confirmación automática configurable.
 - Pantalla de inscripción conectada y confirmación.
 
-### MVP-03 — Grupos, docentes y consulta académica 🚧
+### MVP-03 — Grupos, docentes y consulta académica ✅
 
-- CRUD de programas, periodos, grupos y horarios (admin): pendiente.
-- Asignación de educador (por semilla): pendiente de interfaz.
-- `GET /academic/me` para estudiante/acudiente: listo.
-- Pantalla "Mi cuenta": lista.
+- CRUD de programas, periodos, grupos, horarios y cupos en la pestaña «Estructura» de `/admin`.
+- Asignación de educador con validación de choque de horario (D-09).
+- `GET /academic/me` para estudiante/acudiente y pantalla "Mi cuenta".
+- Escalas e indicadores de evaluación siguen por semilla.
 
 ### MVP-04 — Asistencia ✅
 

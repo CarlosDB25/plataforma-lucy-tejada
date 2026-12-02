@@ -36,10 +36,11 @@
 - Script: `scripts/smoke-e2e.cjs` (Node, sin dependencias nuevas).
 - Requiere la pila levantada: `docker compose up -d`, migraciones, seed y `npm run dev`.
 - Recorre: catálogo → inscripción idempotente → correo de credenciales en Mailpit → cambio de
-  contraseña → MFA → consulta académica → consentimientos → hábeas data → panel administrativo
-  (usuarios, auditoría, reportes, outbox con reintento) → panel docente (sesión, asistencia,
-  evaluación y publicación). Termina restaurando las credenciales demo del README.
-- Salida esperada: `51/51 verificaciones exitosas` y ningún evento de outbox `DEAD`.
+  contraseña → MFA → consulta académica → consentimientos → hábeas data → estructura académica
+  (programas, periodos, grupos, cupos y horarios) → panel administrativo (usuarios, auditoría,
+  reportes, outbox con reintento) → panel docente (sesión, asistencia, evaluación y publicación).
+  Termina restaurando las credenciales demo del README.
+- Salida esperada: `66/66 verificaciones exitosas` y ningún evento de outbox `DEAD`.
 
 ## e2e (navegador)
 
