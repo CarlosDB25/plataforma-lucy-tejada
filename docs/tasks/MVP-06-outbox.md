@@ -1,6 +1,6 @@
 # MVP-06 — Comunicaciones y outbox
 
-- **Estado:** ⛔ pendiente
+- **Estado:** ✅ implementado
 - **Depende de:** MVP-02
 - **Bloquea a:** MVP-07
 
@@ -12,34 +12,35 @@ Procesar la bandeja de salida de forma confiable y enviar correos transaccionale
 
 - Worker `apps/worker` con `FOR UPDATE SKIP LOCKED`.
 - Reintentos con backoff y estado `DEAD`.
-- Plantillas: credenciales, confirmación de matrícula, recuperación.
+- Plantillas: credenciales, confirmación de matrícula, recuperación y hábeas data.
 - Registro en `notification_logs`.
 - Panel de reintentos (admin).
 - Mailpit en desarrollo.
 
-## Archivos a crear
+## Archivos
 
 ```
 apps/worker/
-  package.json
   src/main.ts
   src/outbox.worker.ts
-  src/handlers/enrollment-confirmed.ts
-  src/handlers/credentials.ts
+  src/encryption.ts
+  src/templates.ts
   src/mailer.ts
-apps/api/src/modules/communication/
+apps/api/src/modules/admin/
 ```
 
 ## Criterios de aceptación
 
-- [ ] El worker toma eventos pendientes sin bloquearse.
-- [ ] Un fallo reintenta con backoff.
-- [ ] Tras el máximo, queda `DEAD` y visible.
-- [ ] Los correos se registran en `notification_logs`.
-- [ ] Las credenciales temporales se cifran y no se registran en logs.
-- [ ] El worker es idempotente por evento.
+- [x] El worker toma eventos pendientes sin bloquearse.
+- [x] Un fallo reintenta con backoff.
+- [x] Tras el máximo, queda `DEAD` y visible.
+- [x] Los correos se registran en `notification_logs`.
+- [x] Las credenciales temporales se cifran y no se registran en logs.
+- [x] El worker es idempotente por evento.
 
 ## Notas
 
 - Ver ADR-0005.
 - No enviar correo dentro de la transacción de negocio.
+- `npm run dev` arranca API, web y worker. En Mailpit (`http://localhost:8025`) se verificó la
+  entrega de credenciales, confirmaciones y solicitudes de datos.

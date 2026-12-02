@@ -89,44 +89,62 @@ Fuente: `Docs/Visión y Alcances – Plataforma de Gestión del Centro Cultural 
   edad y autorización del acudiente.
 - **Infraestructura base**: `docker-compose.yml` (Postgres 16 + Mailpit), `.env.example`, CI de
   GitHub Actions, configuración de TypeScript/Prettier/EditorConfig.
+- **API operativa** (`apps/api/src/modules/`): catálogo público de programas y grupos, inscripción
+  pública idempotente con bloqueo de cupo (`SELECT … FOR UPDATE`), confirmación y retiro de
+  matrícula, consulta académica (`/academic/me` y consulta administrativa), módulo docente
+  (grupos, sesiones, asistencia, evaluación y publicación) y módulo administrativo (usuarios,
+  auditoría paginada, reportes de ocupación y asistencia, outbox con reintento y hábeas data).
+- **Consentimientos versionados** (`legal`): versiones vigentes `2026-11`, registro en la
+  inscripción, estado en `/auth/me` y aceptación autenticada de aviso de privacidad y términos.
+- **Hábeas data real**: formulario público con radicado y consulta de estado, correo de
+  confirmación por outbox, plazo de 15 días hábiles y gestión administrativa con respuesta al
+  ciudadano. La solicitud guarda correo y documento del titular.
+- **Worker de outbox** (`apps/worker/`): procesa `user.credentials`, `user.password_reset`,
+  `enrollment.confirmed`, `data_request.received`, con reintentos y backoff, estado `DEAD`,
+  plantillas de correo y persistencia en `notification_logs`. Incluido en `npm run dev`.
+- **Paneles privados** (`apps/web/`): `/mi-cuenta` con información académica y consentimientos,
+  `/docente` con asistencia y evaluación cualitativa, `/admin` con usuarios, auditoría, reportes,
+  notificaciones (reintento) y hábeas data.
+- **Dominio compilado**: `@lucy/domain` se compila a CommonJS (`dist/`) para que la API lo consuma
+  sin mezclar módulos; `predev`, `prebuild` y `pretypecheck` lo construyen antes.
 - **Verificado en este entorno**: `npm install` completo, `npm run typecheck` limpio en los seis
-  workspaces, `npm run build` de API y web, `npm run test -w @lucy/domain` (36 pruebas) y
+  workspaces, `npm run build` de API y web, `npm run test:domain` (36 pruebas) y
   `npm test -w @lucy/api` (16 pruebas).
 
 ### 🚧 En progreso / siguiente
 
-- Migración inicial de Prisma, invariantes SQL y seed contra un Postgres real (pendiente de Docker).
-- Módulo de **matrícula** de la API (transacción con `SELECT ... FOR UPDATE`, idempotencia,
-  outbox en la misma transacción).
-- Módulo de **asistencia** y **evaluación** de la API conectados al dominio.
-- **Worker** de outbox (`apps/worker/`) y envío de correo: código listo, falta conectarlo a la API.
-- Pantallas privadas: panel docente, panel administrativo, consulta de matrícula.
-- Pruebas e2e de auth con Postgres y Playwright.
+- Pruebas e2e automatizadas (Playwright) en CI con Postgres.
+- Edición avanzada de grupos, horarios y cupos desde el panel administrativo.
+- Notificaciones de cambios de matrícula y recordatorios de sesión.
 
 ### ⛔ Pendiente / fuera del MVP
 
-- Dashboards y reportes (CAR-10).
 - Integración automática con la Alcaldía (CAR-13).
 - Gestión avanzada de usuarios/roles más allá de lo operativo.
-- Flujo completo de solicitudes de hábeas data en la interfaz (hoy hay canal manual).
 - Notificaciones SMS/WhatsApp.
 - Aplicación móvil nativa.
 
 ### ✅ Verificado de punta a punta (2026-12-01)
 
-- Postgres 16 y Mailpit levantados con `docker compose up -d`.
-- Migraciones aplicadas (`20260101000000_init` y `20260101000100_invariants`) y seed cargado.
-- API arrancada y probada con `curl`: login real, `/auth/me`, rotación de refresh (el token
-  anterior deja de servir), logout que revoca la sesión, bloqueo tras 5 intentos y flujo completo
-  de MFA (setup → enable → login con desafío → verify) con códigos TOTP reales.
-- Web arrancada y probada: páginas públicas y privadas responden 200; el rewrite `/api/*` hacia la
-  API funciona y el login a través de la web devuelve 200.
-- Auditoría confirmada en la base (`auth.login` SUCCESS/FAILURE/DENIED).
+- Postgres 16 y Mailpit levantados con `docker compose up -d` (Postgres publicado en
+  `POSTGRES_HOST_PORT`, por defecto 5432).
+- Migraciones aplicadas (`init`, `invariants` y `data_request_contact`) y seed cargado.
+- API, web y worker arrancados con `npm run dev`.
+- Recorrido completo por API: catálogo → inscripción idempotente → correo de credenciales en
+  Mailpit → cambio de contraseña → MFA → consulta académica → consentimientos → radicación y
+  consulta de hábeas data → panel admin (usuarios, auditoría, reportes, outbox con reintento,
+  hábeas data) → panel docente (sesión, asistencia, evaluación y publicación). 50/50
+  verificaciones exitosas y outbox sin eventos `DEAD`.
+- Recorrido en navegador (modo visible): login con MFA de administrador, educador y estudiante;
+  `/admin` con sus cinco pestañas; `/docente` con resumen, sesiones, asistencia y evaluación;
+  `/mi-cuenta` con información académica y consentimientos; `/solicitudes` con radicado y fecha
+  límite.
+- Correos visibles en Mailpit (`http://localhost:8025`) para credenciales, solicitudes y
+  recuperación de contraseña.
 
 ### ⚠️ Pendiente de verificar
 
-- Envío real de correo (outbox → Mailpit) de punta a punta.
-- Pruebas e2e automatizadas (Playwright) y de integración en CI con Postgres.
+- Pruebas e2e automatizadas en CI (hoy la verificación es manual/script local).
 
 ---
 
@@ -211,16 +229,18 @@ cp .env.example .env
 # Editar .env con secretos locales
 
 # 3. Levantar Postgres y Mailpit
+# Si el puerto 5432 está ocupado, define POSTGRES_HOST_PORT (p. ej. 55432) y ajusta
+# DATABASE_URL en .env.
 docker compose up -d
 
 # 4. Generar cliente Prisma y migrar (incluye los invariantes SQL)
 npm run db:generate
-npm run db:migrate
+npm run db:migrate:deploy
 
 # 5. Sembrar datos demo
 npm run db:seed
 
-# 6. Arrancar API y web
+# 6. Arrancar API, web y worker de outbox
 npm run dev
 ```
 
@@ -235,6 +255,7 @@ npm run dev
 npm run test:domain    # reglas de dominio (no requiere dependencias)
 npm test               # todas las suites (requiere npm install)
 npm run typecheck
+node scripts/smoke-e2e.cjs   # recorrido e2e con la pila levantada (API, web, worker y Mailpit)
 ```
 
 Credenciales demo tras la semilla:
@@ -296,13 +317,13 @@ Detalle en `docs/ai/04-BUSINESS-RULES.md`.
 | Fase | Contenido | Estado |
 | ---- | --------- | ------ |
 | MVP-00 | Fundaciones, documentación, monorepo | ✅ |
-| MVP-01 | Identidad, auth, RBAC, auditoría | 🚧 |
-| MVP-02 | Catálogo público e inscripción/matrícula | 🚧 |
-| MVP-03 | Grupos, docentes, consulta académica | ⛔ |
-| MVP-04 | Asistencia | ⛔ |
-| MVP-05 | Evaluación cualitativa | ⛔ |
-| MVP-06 | Comunicaciones y outbox | ⛔ |
-| MVP-07 | Administración y reportes básicos | ⛔ |
+| MVP-01 | Identidad, auth, RBAC, auditoría | ✅ |
+| MVP-02 | Catálogo público e inscripción/matrícula | ✅ |
+| MVP-03 | Grupos, docentes, consulta académica | 🚧 (consulta lista; CRUD admin pendiente) |
+| MVP-04 | Asistencia | ✅ |
+| MVP-05 | Evaluación cualitativa | ✅ |
+| MVP-06 | Comunicaciones y outbox | ✅ |
+| MVP-07 | Administración y reportes básicos | ✅ (exportación CSV pendiente) |
 | MVP-08 | Endurecimiento, pruebas, despliegue | ⛔ |
 
 ---

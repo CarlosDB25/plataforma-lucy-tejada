@@ -22,10 +22,13 @@ Bienvenido/a al repositorio de la **Plataforma de Gestión del Centro Cultural L
 
 ## Estado resumido
 
-- Dominio de matrícula, asistencia y evaluación: **implementado y probado**.
-- Contratos, esquema Prisma, semilla, esqueleto API/web: **implementados**.
-- Autenticación, endpoints de negocio, worker y pantallas privadas: **pendientes**.
-- API y web **no compiladas aún** en este entorno (falta `npm install`).
+- Dominio de matrícula, asistencia y evaluación: **implementado y probado** (36 tests).
+- Contratos, esquema Prisma, semilla, API, worker y web: **implementados**.
+- Fases MVP-00 a MVP-07: **completas** salvo el CRUD administrativo de periodos/grupos y la
+  exportación CSV (ver `README.md` §2 y `docs/tasks/`).
+- Verificación real: `npm run typecheck`, `npm run build`, `npm test` y
+  `node scripts/smoke-e2e.cjs` (51 comprobaciones) contra Postgres y Mailpit locales.
+- MVP-08 (endurecimiento, e2e en CI, despliegue): **pendiente**.
 
 ## Reglas de convivencia entre agentes
 

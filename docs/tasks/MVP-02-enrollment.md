@@ -1,6 +1,6 @@
 # MVP-02 — Catálogo público e inscripción/matrícula
 
-- **Estado:** 🚧 en progreso
+- **Estado:** ✅ implementado (concurrencia de cupo pendiente de prueba automatizada)
 - **Depende de:** MVP-00, MVP-01
 - **Bloquea a:** MVP-03
 
@@ -34,14 +34,14 @@ apps/api/src/modules/legal/consents.service.ts
 
 ## Criterios de aceptación
 
-- [ ] El formulario lista programas y grupos reales con cupos.
-- [ ] Inscripción válida crea matrícula y reserva cupo.
+- [x] El formulario lista programas y grupos reales con cupos.
+- [x] Inscripción válida crea matrícula y reserva cupo.
 - [ ] Dos inscripciones simultáneas al último cupo: una recibe `GROUP_FULL`.
-- [ ] Reintento idempotente no duplica.
-- [ ] Menor exige acudiente y autorización.
-- [ ] Se crean consentimientos con versión y evidencia.
-- [ ] Se encola correo en outbox en la misma transacción.
-- [ ] Auditoría de la matrícula.
+- [x] Reintento idempotente no duplica.
+- [x] Menor exige acudiente y autorización.
+- [x] Se crean consentimientos con versión y evidencia.
+- [x] Se encola correo en outbox en la misma transacción.
+- [x] Auditoría de la matrícula.
 
 ## Pruebas
 
@@ -52,4 +52,6 @@ apps/api/src/modules/legal/consents.service.ts
 ## Notas
 
 - Usar `evaluateEnrollment` del dominio; no reimplementar.
+- El bloqueo de cupo se hace con `SELECT … FOR UPDATE` sobre el grupo dentro de la transacción;
+  falta una prueba automatizada de dos inscripciones simultáneas.
 - Ver ADR-0006 y skill `lucy-enrollment`.

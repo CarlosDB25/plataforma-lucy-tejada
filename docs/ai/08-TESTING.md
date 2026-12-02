@@ -31,12 +31,23 @@
 - Cubre: transacción de matrícula bajo concurrencia, idempotencia, RBAC, auditoría, outbox.
 - Caso obligatorio: dos requests simultáneos al último cupo → uno gana, otro recibe `GROUP_FULL`.
 
+## e2e (API + outbox)
+
+- Script: `scripts/smoke-e2e.cjs` (Node, sin dependencias nuevas).
+- Requiere la pila levantada: `docker compose up -d`, migraciones, seed y `npm run dev`.
+- Recorre: catálogo → inscripción idempotente → correo de credenciales en Mailpit → cambio de
+  contraseña → MFA → consulta académica → consentimientos → hábeas data → panel administrativo
+  (usuarios, auditoría, reportes, outbox con reintento) → panel docente (sesión, asistencia,
+  evaluación y publicación). Termina restaurando las credenciales demo del README.
+- Salida esperada: `51/51 verificaciones exitosas` y ningún evento de outbox `DEAD`.
+
 ## e2e (navegador)
 
 - Ubicación: `apps/web/tests/e2e/`.
 - Runner: Playwright.
-- Flujos: inscripción de menor con acudiente, login, consulta de matrícula, registro de
-  asistencia, evaluación.
+- Flujos: inscripción de menor con acudiente, login con MFA, consulta de matrícula, registro de
+  asistencia, evaluación y hábeas data.
+- Hoy la verificación en navegador es manual y asistida; falta automatizarla en CI (MVP-08).
 
 ## Cobertura
 
