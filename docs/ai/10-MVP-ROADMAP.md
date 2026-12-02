@@ -64,7 +64,9 @@
 - Auditoría consultable con filtros.
 - Solicitudes de datos (hábeas data).
 - Reportes operativos simples (cupos, asistencia).
-- Exportación CSV: pendiente.
+- Exportación CSV auditada de ocupación y asistencia
+  (`GET /admin/reports/occupancy/export` y `GET /admin/reports/attendance/export`, evento
+  `report.exported`).
 
 ### MVP-08 — Endurecimiento y despliegue ⛔
 

@@ -9,6 +9,7 @@ import { Prisma, RoleCode } from '@prisma/client';
 import type { FastifyRequest } from 'fastify';
 import { summarizeAttendance } from '@lucy/domain';
 import { PrismaService } from '../../common/prisma/prisma.service';
+import { toCsv, type CsvColumn } from '../../common/csv';
 import { AuditService } from '../audit/audit.service';
 import { encryptSecret } from '../../common/security/encryption';
 import { hashPassword } from '../../common/security/password';
@@ -28,6 +29,56 @@ function parseDateOnly(value: string): Date {
 
 function displayName(person: { firstName: string; lastName: string }): string {
   return `${person.firstName} ${person.lastName}`.trim();
+}
+
+type ReportClient = Pick<PrismaService, 'group'>;
+
+interface OccupancyReportRow {
+  groupId: string;
+  groupCode: string;
+  programName: string;
+  periodName: string;
+  maxCapacity: number;
+  occupiedCount: number;
+  availableSeats: number;
+  occupancyRate: number;
+  status: string;
+}
+
+interface AttendanceReportRow {
+  groupId: string;
+  groupCode: string;
+  programName: string;
+  sessionCount: number;
+  totalRecords: number;
+  present: number;
+  absent: number;
+  attendanceRate: number | null;
+}
+
+const OCCUPANCY_CSV_COLUMNS: ReadonlyArray<CsvColumn<OccupancyReportRow>> = [
+  { header: 'Programa', value: (row) => row.programName },
+  { header: 'Grupo', value: (row) => row.groupCode },
+  { header: 'Periodo', value: (row) => row.periodName },
+  { header: 'Cupo máximo', value: (row) => row.maxCapacity },
+  { header: 'Ocupados', value: (row) => row.occupiedCount },
+  { header: 'Disponibles', value: (row) => row.availableSeats },
+  { header: 'Ocupación (%)', value: (row) => row.occupancyRate },
+  { header: 'Estado', value: (row) => row.status },
+];
+
+const ATTENDANCE_CSV_COLUMNS: ReadonlyArray<CsvColumn<AttendanceReportRow>> = [
+  { header: 'Programa', value: (row) => row.programName },
+  { header: 'Grupo', value: (row) => row.groupCode },
+  { header: 'Sesiones', value: (row) => row.sessionCount },
+  { header: 'Registros', value: (row) => row.totalRecords },
+  { header: 'Presentes', value: (row) => row.present },
+  { header: 'Ausentes', value: (row) => row.absent },
+  { header: 'Tasa de asistencia (%)', value: (row) => row.attendanceRate },
+];
+
+function reportDate(): string {
+  return new Date().toISOString().slice(0, 10);
 }
 
 @Injectable()
@@ -283,8 +334,8 @@ export class AdminService {
     };
   }
 
-  async occupancyReport() {
-    const groups = await this.prisma.group.findMany({
+  private async occupancyRows(client: ReportClient): Promise<OccupancyReportRow[]> {
+    const groups = await client.group.findMany({
       include: { program: true, period: true },
       orderBy: [{ program: { name: 'asc' } }, { code: 'asc' }],
     });
@@ -305,8 +356,8 @@ export class AdminService {
     }));
   }
 
-  async attendanceReport() {
-    const groups = await this.prisma.group.findMany({
+  private async attendanceRows(client: ReportClient): Promise<AttendanceReportRow[]> {
+    const groups = await client.group.findMany({
       include: {
         program: true,
         attendanceRecords: true,
@@ -323,6 +374,60 @@ export class AdminService {
         programName: group.program.name,
         sessionCount: group._count.sessions,
         ...summary,
+      };
+    });
+  }
+
+  async occupancyReport() {
+    return this.occupancyRows(this.prisma);
+  }
+
+  async attendanceReport() {
+    return this.attendanceRows(this.prisma);
+  }
+
+  async exportOccupancyCsv(actorUserId: string, request: FastifyRequest) {
+    return this.prisma.$transaction(async (tx) => {
+      const rows = await this.occupancyRows(tx);
+      const csv = toCsv(rows, OCCUPANCY_CSV_COLUMNS);
+      await this.audit.record(
+        {
+          eventType: 'report.exported',
+          actorUserId,
+          action: 'EXPORT',
+          entityType: 'Report',
+          metadata: { report: 'occupancy', format: 'csv', rowCount: rows.length },
+          ...requestMeta(request),
+        },
+        tx,
+      );
+      return {
+        csv,
+        filename: `ocupacion-${reportDate()}.csv`,
+        rowCount: rows.length,
+      };
+    });
+  }
+
+  async exportAttendanceCsv(actorUserId: string, request: FastifyRequest) {
+    return this.prisma.$transaction(async (tx) => {
+      const rows = await this.attendanceRows(tx);
+      const csv = toCsv(rows, ATTENDANCE_CSV_COLUMNS);
+      await this.audit.record(
+        {
+          eventType: 'report.exported',
+          actorUserId,
+          action: 'EXPORT',
+          entityType: 'Report',
+          metadata: { report: 'attendance', format: 'csv', rowCount: rows.length },
+          ...requestMeta(request),
+        },
+        tx,
+      );
+      return {
+        csv,
+        filename: `asistencia-${reportDate()}.csv`,
+        rowCount: rows.length,
       };
     });
   }

@@ -93,7 +93,8 @@ Fuente: `Docs/Visión y Alcances – Plataforma de Gestión del Centro Cultural 
   pública idempotente con bloqueo de cupo (`SELECT … FOR UPDATE`), confirmación y retiro de
   matrícula, consulta académica (`/academic/me` y consulta administrativa), módulo docente
   (grupos, sesiones, asistencia, evaluación y publicación) y módulo administrativo (usuarios,
-  auditoría paginada, reportes de ocupación y asistencia, outbox con reintento y hábeas data).
+  auditoría paginada, reportes de ocupación y asistencia con exportación CSV auditada, outbox con
+  reintento y hábeas data).
 - **Estructura académica administrable** (`structure`): CRUD de programas, periodos, grupos, cupos,
   horarios y asignación de educador desde la pestaña «Estructura» del panel, con validación de
   cupo vs. ocupación, choque de horario del educador (D-09) y apertura de grupos solo en periodos
@@ -113,7 +114,7 @@ Fuente: `Docs/Visión y Alcances – Plataforma de Gestión del Centro Cultural 
   sin mezclar módulos; `predev`, `prebuild` y `pretypecheck` lo construyen antes.
 - **Verificado en este entorno**: `npm install` completo, `npm run typecheck` limpio en los seis
   workspaces, `npm run build` de API y web, `npm run test:domain` (57 pruebas) y
-  `npm test -w @lucy/api` (16 pruebas).
+  `npm test -w @lucy/api` (23 pruebas).
 
 ### 🚧 En progreso / siguiente
 
@@ -326,7 +327,7 @@ Detalle en `docs/ai/04-BUSINESS-RULES.md`.
 | MVP-04 | Asistencia | ✅ |
 | MVP-05 | Evaluación cualitativa | ✅ |
 | MVP-06 | Comunicaciones y outbox | ✅ |
-| MVP-07 | Administración y reportes básicos | ✅ (exportación CSV pendiente) |
+| MVP-07 | Administración y reportes básicos | ✅ |
 | MVP-08 | Endurecimiento, pruebas, despliegue | ⛔ |
 
 ---
